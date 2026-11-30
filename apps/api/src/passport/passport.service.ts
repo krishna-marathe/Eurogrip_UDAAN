@@ -44,6 +44,9 @@ export class PassportService {
             assessor: { select: { id: true, displayName: true } },
           },
         },
+        benefitAllocations: {
+          select: { id: true, status: true },
+        },
       },
     });
 
@@ -86,18 +89,25 @@ export class PassportService {
       },
     ];
 
+    const hasAllocation = workshop.benefitAllocations.some(
+      (a) => a.status !== 'CANCELLED',
+    );
+    const hasDelivered = workshop.benefitAllocations.some(
+      (a) => a.status === 'DELIVERED',
+    );
+
     const futureMilestones = [
       {
         key: 'N2V_ALLOCATION',
         title: 'Needs-to-Value Tool Allocation',
-        completed: false,
-        futurePhase: 'Phase 3',
+        completed: hasAllocation,
+        futurePhase: hasAllocation ? null : 'Phase 3',
       },
       {
         key: 'EQUIPMENT_DELIVERY',
         title: 'Equipment Handover & Utilization Review',
-        completed: false,
-        futurePhase: 'Phase 4',
+        completed: hasDelivered,
+        futurePhase: hasDelivered ? null : 'Phase 4',
       },
       {
         key: 'SKILL_CREDENTIAL',

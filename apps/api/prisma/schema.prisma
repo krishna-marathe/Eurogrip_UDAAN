@@ -105,8 +105,60 @@ enum BudgetLedgerEventType {
   RESERVE
   COMMIT
   SPEND
+  RECOGNIZE_EXPENDITURE
   RELEASE
   ADJUST
+}
+
+enum ProcurementBatchStatus {
+  DRAFT
+  PO_ISSUED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  CONFIRMED
+  RECEIVED
+  RECONCILED
+  CLOSED
+  CANCELLED
+}
+
+enum InventoryLocationType {
+  DISTRIBUTOR
+  IN_TRANSIT
+  DEALER_HUB
+  QUARANTINE
+}
+
+enum InventoryMovementType {
+  GOODS_RECEIPT
+  QUARANTINE_RECEIPT
+  SHIPMENT_DISPATCH
+  DEALER_RECEIPT
+  HANDOVER_DELIVERY
+}
+
+enum ShipmentStatus {
+  DRAFT
+  READY_TO_DISPATCH
+  IN_TRANSIT
+  RECEIVED
+  EXCEPTION
+}
+
+enum HandoverStatus {
+  AWAITING_ACKNOWLEDGEMENT
+  DELIVERED
+  DISPUTED
+}
+
+enum UtilizationReviewStatus {
+  PENDING
+  COMPLETED
 }
 
 enum SupportCapTier {
@@ -153,6 +205,8 @@ model Distributor {
   createdAt  DateTime @default(now()) @db.Timestamptz(6)
   updatedAt  DateTime @updatedAt @db.Timestamptz(6)
   region     Region   @relation(fields: [regionId], references: [id])
+  purchaseOrders PurchaseOrder[]
+  shipments      Shipment[]
 
   @@index([regionId])
 }
@@ -172,6 +226,7 @@ model DealerHub {
   region     Region     @relation(fields: [regionId], references: [id])
   cluster    Cluster    @relation(fields: [clusterId], references: [id])
   workshops  Workshop[]
+  shipments  Shipment[]
 
   @@index([regionId])
   @@index([clusterId])
@@ -269,6 +324,8 @@ model Workshop {
   supportLimits          WorkshopSupportLimit[]
   benefitRequests        BenefitRequest[]
   benefitAllocations     BenefitAllocation[]
+  handovers              EquipmentHandover[]
+  utilizationReviews     UtilizationReview[]
 
   @@index([regionId])
   @@index([clusterId])
@@ -334,6 +391,7 @@ model WorkshopEquipment {
   condition       EquipmentCondition @default(GOOD)
   quantity        Int                @default(1)
   isRequired      Boolean            @default(false)
+  providedByUdaan Boolean            @default(false)
   notes           String?
   source          AssessmentSource   @default(SELF_REPORTED)
   recordedAt      DateTime           @default(now()) @db.Timestamptz(6)
@@ -438,6 +496,12 @@ model BenefitCatalogItem {
   versions         BenefitCatalogVersion[]
   benefitRequests  BenefitRequest[]
   allocations      BenefitAllocation[]
+  batchItems       ProcurementBatchItem[]
+  poItems          PurchaseOrderItem[]
+  inventoryBalances InventoryBalance[]
+  inventoryMovements InventoryMovement[]
+  shipmentItems    ShipmentItem[]
+  handovers        EquipmentHandover[]
 
   @@index([isActive, category])
 }
@@ -563,6 +627,10 @@ model BenefitAllocation {
   catalogItem        BenefitCatalogItem @relation(fields: [catalogItemId], references: [id])
   approvedBy         User               @relation(fields: [approvedById], references: [id])
   reservation        BudgetReservation?
+  batchItem          ProcurementBatchItem?
+  shipmentItem       ShipmentItem?
+  handover           EquipmentHandover?
+  utilizationReview  UtilizationReview?
 
   @@index([workshopId])
 }
@@ -596,4 +664,241 @@ model BudgetLedger {
   actor             User                  @relation(fields: [actorId], references: [id])
 
   @@index([budgetId, createdAt])
+}
+
+model Supplier {
+  id           String          @id @default(uuid()) @db.Uuid
+  code         String          @unique
+  name         String
+  categories   String[]        @default([])
+  contactInfo  String
+  regionId     String?         @db.Uuid
+  leadTimeDays Int             @default(7)
+  warrantyNotes String?
+  isActive     Boolean         @default(true)
+  isDemoSeed   Boolean         @default(false)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
+  purchaseOrders PurchaseOrder[]
+}
+
+model ProcurementBatch {
+  id               String                 @id @default(uuid()) @db.Uuid
+  batchCode        String                 @unique
+  regionId         String                 @db.Uuid
+  budgetId         String                 @db.Uuid
+  status           ProcurementBatchStatus @default(DRAFT)
+  totalQuantity    Int
+  totalAmountPaise Int
+  createdById      String                 @db.Uuid
+  createdAt        DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @db.Timestamptz(6)
+  items            ProcurementBatchItem[]
+  purchaseOrders   PurchaseOrder[]
+
+  @@index([regionId, status])
+}
+
+model ProcurementBatchItem {
+  id               String             @id @default(uuid()) @db.Uuid
+  batchId          String             @db.Uuid
+  allocationId     String             @unique @db.Uuid
+  catalogItemId    String             @db.Uuid
+  quantity         Int
+  unitPricePaise   Int
+  totalAmountPaise Int
+  batch            ProcurementBatch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  allocation       BenefitAllocation  @relation(fields: [allocationId], references: [id])
+  catalogItem      BenefitCatalogItem @relation(fields: [catalogItemId], references: [id])
+
+  @@index([batchId])
+}
+
+model PurchaseOrder {
+  id                   String              @id @default(uuid()) @db.Uuid
+  poNumber             String              @unique
+  batchId              String              @db.Uuid
+  supplierId           String              @db.Uuid
+  distributorId        String              @db.Uuid
+  regionId             String              @db.Uuid
+  budgetId             String              @db.Uuid
+  status               PurchaseOrderStatus @default(DRAFT)
+  totalAmountPaise     Int
+  expectedDeliveryDate DateTime            @db.Timestamptz(6)
+  createdById          String              @db.Uuid
+  confirmedById        String?             @db.Uuid
+  confirmedAt          DateTime?           @db.Timestamptz(6)
+  createdAt            DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(6)
+  batch                ProcurementBatch    @relation(fields: [batchId], references: [id])
+  supplier             Supplier            @relation(fields: [supplierId], references: [id])
+  distributor          Distributor         @relation(fields: [distributorId], references: [id])
+  items                PurchaseOrderItem[]
+  goodsReceipts        GoodsReceipt[]
+  invoice              SupplierInvoice?
+
+  @@index([regionId, status])
+  @@index([distributorId, status])
+}
+
+model PurchaseOrderItem {
+  id               String             @id @default(uuid()) @db.Uuid
+  purchaseOrderId  String             @db.Uuid
+  catalogItemId    String             @db.Uuid
+  quantity         Int
+  receivedQuantity Int                @default(0)
+  acceptedQuantity Int                @default(0)
+  rejectedQuantity Int                @default(0)
+  unitPricePaise   Int
+  totalAmountPaise Int
+  purchaseOrder    PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  catalogItem      BenefitCatalogItem @relation(fields: [catalogItemId], references: [id])
+
+  @@unique([purchaseOrderId, catalogItemId])
+}
+
+model GoodsReceipt {
+  id              String             @id @default(uuid()) @db.Uuid
+  receiptNumber   String             @unique
+  purchaseOrderId String             @db.Uuid
+  distributorId   String             @db.Uuid
+  receivedById    String             @db.Uuid
+  notes           String?
+  receivedAt      DateTime           @default(now()) @db.Timestamptz(6)
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  items           GoodsReceiptItem[]
+}
+
+model GoodsReceiptItem {
+  id                  String       @id @default(uuid()) @db.Uuid
+  goodsReceiptId      String       @db.Uuid
+  purchaseOrderItemId String       @db.Uuid
+  catalogItemId       String       @db.Uuid
+  receivedQuantity    Int
+  acceptedQuantity    Int
+  rejectedQuantity    Int          @default(0)
+  defectNotes         String?
+  goodsReceipt        GoodsReceipt @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+}
+
+model SupplierInvoice {
+  id              String        @id @default(uuid()) @db.Uuid
+  invoiceNumber   String
+  purchaseOrderId String        @unique @db.Uuid
+  supplierId      String        @db.Uuid
+  amountPaise     Int
+  reconciledById  String        @db.Uuid
+  reconciledAt    DateTime      @default(now()) @db.Timestamptz(6)
+  notes           String?
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+}
+
+model InventoryBalance {
+  id               String                @id @default(uuid()) @db.Uuid
+  locationType     InventoryLocationType
+  locationId       String                @db.Uuid
+  catalogItemId    String                @db.Uuid
+  onHandQuantity   Int                   @default(0)
+  reservedQuantity Int                   @default(0)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
+  catalogItem      BenefitCatalogItem    @relation(fields: [catalogItemId], references: [id])
+
+  @@unique([locationType, locationId, catalogItemId])
+  @@index([locationType, locationId])
+}
+
+model InventoryMovement {
+  id            String                @id @default(uuid()) @db.Uuid
+  locationType  InventoryLocationType
+  locationId    String                @db.Uuid
+  catalogItemId String                @db.Uuid
+  movementType  InventoryMovementType
+  quantityDelta Int
+  balanceAfter  Int
+  referenceType String
+  referenceId   String
+  actorId       String                @db.Uuid
+  notes         String?
+  createdAt     DateTime              @default(now()) @db.Timestamptz(6)
+  catalogItem   BenefitCatalogItem    @relation(fields: [catalogItemId], references: [id])
+
+  @@index([locationType, locationId, createdAt])
+}
+
+model Shipment {
+  id             String         @id @default(uuid()) @db.Uuid
+  shipmentNumber String         @unique
+  distributorId  String         @db.Uuid
+  dealerHubId    String         @db.Uuid
+  regionId       String         @db.Uuid
+  status         ShipmentStatus @default(DRAFT)
+  trackingRef    String?
+  createdById    String         @db.Uuid
+  dispatchedAt   DateTime?      @db.Timestamptz(6)
+  receivedAt     DateTime?      @db.Timestamptz(6)
+  receivedById   String?        @db.Uuid
+  exceptionNotes String?
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+  distributor    Distributor    @relation(fields: [distributorId], references: [id])
+  dealerHub      DealerHub      @relation(fields: [dealerHubId], references: [id])
+  items          ShipmentItem[]
+
+  @@index([regionId, status])
+  @@index([dealerHubId, status])
+}
+
+model ShipmentItem {
+  id            String             @id @default(uuid()) @db.Uuid
+  shipmentId    String             @db.Uuid
+  allocationId  String             @unique @db.Uuid
+  catalogItemId String             @db.Uuid
+  quantity      Int
+  shipment      Shipment           @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  allocation    BenefitAllocation  @relation(fields: [allocationId], references: [id])
+  catalogItem   BenefitCatalogItem @relation(fields: [catalogItemId], references: [id])
+}
+
+model EquipmentHandover {
+  id               String             @id @default(uuid()) @db.Uuid
+  allocationId     String             @unique @db.Uuid
+  workshopId       String             @db.Uuid
+  dealerHubId      String             @db.Uuid
+  catalogItemId    String             @db.Uuid
+  quantity         Int
+  status           HandoverStatus     @default(AWAITING_ACKNOWLEDGEMENT)
+  initiatedById    String             @db.Uuid
+  initiatedAt      DateTime           @default(now()) @db.Timestamptz(6)
+  acknowledgedById String?            @db.Uuid
+  acknowledgedAt   DateTime?          @db.Timestamptz(6)
+  isAssistedAck    Boolean            @default(false)
+  evidenceNotes    String?
+  allocation       BenefitAllocation  @relation(fields: [allocationId], references: [id])
+  workshop         Workshop           @relation(fields: [workshopId], references: [id])
+  catalogItem      BenefitCatalogItem @relation(fields: [catalogItemId], references: [id])
+
+  @@index([workshopId, status])
+  @@index([dealerHubId, status])
+}
+
+model UtilizationReview {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  allocationId       String                  @unique @db.Uuid
+  workshopId         String                  @db.Uuid
+  status             UtilizationReviewStatus @default(PENDING)
+  dueDate            DateTime                @db.Timestamptz(6)
+  equipmentCondition EquipmentCondition?
+  isInUse            Boolean?
+  usageFrequency     String?
+  timeSavingsNotes   String?
+  capabilityNotes    String?
+  mechanicFeedback   String?
+  assessorId         String?                 @db.Uuid
+  source             AssessmentSource?
+  completedAt        DateTime?               @db.Timestamptz(6)
+  createdAt          DateTime                @default(now()) @db.Timestamptz(6)
+  allocation         BenefitAllocation       @relation(fields: [allocationId], references: [id])
+  workshop           Workshop                @relation(fields: [workshopId], references: [id])
+
+  @@index([workshopId, status])
 }

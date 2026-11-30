@@ -221,6 +221,54 @@ async function ensurePhase3DemoData() {
     await ensureBudget(mh.id, 500000, 'Initial Maharashtra demo equipment budget (₹5,000)');
     await ensureBudget(ka.id, 400000, 'Initial Karnataka demo equipment budget (₹4,000)');
   }
+
+  const demoSuppliers = [
+    {
+      code: 'SUP-TOOLS-MH',
+      name: 'Bhosari Precision Workshop Tools (Demo)',
+      categories: ['Mounting', 'Repair'],
+      contactInfo: 'demo-tools@supplier.invalid · +91-0000000101',
+      regionId: mh?.id ?? null,
+      leadTimeDays: 5,
+      warrantyNotes: 'Synthetic 6-month replacement benchmark (not a real quote).',
+    },
+    {
+      code: 'SUP-GAUGE-WEST',
+      name: 'Chakan Inspection Instruments (Demo)',
+      categories: ['Measurement'],
+      contactInfo: 'demo-gauge@supplier.invalid · +91-0000000102',
+      regionId: mh?.id ?? null,
+      leadTimeDays: 7,
+      warrantyNotes: 'Synthetic calibration benchmark (demo only).',
+    },
+    {
+      code: 'SUP-BRAND-NAT',
+      name: 'Deccan Workwear & Signage (Demo)',
+      categories: ['Workwear', 'Signage'],
+      contactInfo: 'demo-signage@supplier.invalid · +91-0000000103',
+      regionId: null,
+      leadTimeDays: 10,
+      warrantyNotes: 'Synthetic print/apparel benchmark (demo only).',
+    },
+  ];
+
+  for (const sup of demoSuppliers) {
+    await prisma.supplier.upsert({
+      where: { code: sup.code },
+      update: {
+        name: sup.name,
+        categories: sup.categories,
+        contactInfo: sup.contactInfo,
+        leadTimeDays: sup.leadTimeDays,
+        warrantyNotes: sup.warrantyNotes,
+      },
+      create: {
+        ...sup,
+        isActive: true,
+        isDemoSeed: true,
+      },
+    });
+  }
 }
 
 async function main() {
@@ -230,6 +278,20 @@ async function main() {
 
   const isReset = process.argv.includes('--reset');
   if (isReset) {
+    await prisma.utilizationReview.deleteMany({});
+    await prisma.equipmentHandover.deleteMany({});
+    await prisma.shipmentItem.deleteMany({});
+    await prisma.shipment.deleteMany({});
+    await prisma.inventoryMovement.deleteMany({});
+    await prisma.inventoryBalance.deleteMany({});
+    await prisma.supplierInvoice.deleteMany({});
+    await prisma.goodsReceiptItem.deleteMany({});
+    await prisma.goodsReceipt.deleteMany({});
+    await prisma.purchaseOrderItem.deleteMany({});
+    await prisma.purchaseOrder.deleteMany({});
+    await prisma.procurementBatchItem.deleteMany({});
+    await prisma.procurementBatch.deleteMany({});
+    await prisma.supplier.deleteMany({});
     await prisma.budgetLedger.deleteMany({});
     await prisma.budgetReservation.deleteMany({});
     await prisma.benefitAllocation.deleteMany({});

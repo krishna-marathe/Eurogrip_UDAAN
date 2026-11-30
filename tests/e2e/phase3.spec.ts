@@ -27,9 +27,10 @@ test('Phase 3 Golden Demonstration: Mechanic request -> Field N2V 91/100 -> MH A
 
   // Click Request Support on the ₹750 golden tool card
   const toolCard = mPage
-    .locator('div.rounded-lg', {
+    .locator('div.rounded-lg.border', {
       hasText: 'Two-Wheeler Bead Seater & Rim Protector Kit (Demo)',
     })
+    .filter({ has: mPage.locator('button:has-text("Request Support")') })
     .first();
   await toolCard.locator('button:has-text("Request Support")').click();
 
@@ -76,7 +77,12 @@ test('Phase 3 Golden Demonstration: Mechanic request -> Field N2V 91/100 -> MH A
   await expect(dPage).toHaveURL(/\/regional/);
 
   await dPage.click('a[href="/regional/requests"]');
+  await dPage.selectOption(
+    'select[aria-label="Filter by request status"]',
+    'UNDER_REVIEW',
+  );
   await dPage.locator('a:has-text("Inspect")').first().click();
+  await expect(dPage).toHaveURL(/\/regional\/requests\/.+/);
   const reqUrl = dPage.url();
   const reqId = reqUrl.split('/').pop()!;
   await expect(dPage.locator('text=91/100 (HIGH)')).toBeVisible();
@@ -115,4 +121,25 @@ test('Phase 3 Golden Demonstration: Mechanic request -> Field N2V 91/100 -> MH A
   ).toBeVisible();
 
   await mobileCtx.close();
+
+  // 6. MH Regional Admin cancels & releases funds back to ₹5,000
+  const cleanupCtx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const cPage = await cleanupCtx.newPage();
+  await cPage.goto('/login');
+  await cPage.fill('#username', 'admin_mh');
+  await cPage.fill('#password', 'UdaanDemo!2026');
+  await cPage.click('button[type="submit"]');
+  await expect(cPage).toHaveURL(/\/regional/);
+  await cPage.goto(`/regional/requests/${reqId}`);
+  await cPage.fill(
+    'input[placeholder*="cancellation reason"]',
+    'Phase 3 browser cancellation test',
+  );
+  await cPage.click('button:has-text("Cancel & Release Funds")');
+  await expect(cPage.locator('text=Request updated (cancel).')).toBeVisible();
+  await cPage.click('a[href="/regional/budgets"]');
+  await expect(cPage.locator('text=₹5,000').first()).toBeVisible();
+  await cleanupCtx.close();
 });

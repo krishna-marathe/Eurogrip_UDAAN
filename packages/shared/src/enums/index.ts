@@ -90,8 +90,32 @@ export enum BudgetLedgerEventType {
   RESERVE = 'RESERVE',
   COMMIT = 'COMMIT',
   SPEND = 'SPEND',
+  RECOGNIZE_EXPENDITURE = 'RECOGNIZE_EXPENDITURE',
   RELEASE = 'RELEASE',
   ADJUST = 'ADJUST',
+}
+
+export enum PurchaseOrderStatus {
+  DRAFT = 'DRAFT',
+  CONFIRMED = 'CONFIRMED',
+  RECEIVED = 'RECEIVED',
+  RECONCILED = 'RECONCILED',
+  CLOSED = 'CLOSED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum ShipmentStatus {
+  DRAFT = 'DRAFT',
+  READY_TO_DISPATCH = 'READY_TO_DISPATCH',
+  IN_TRANSIT = 'IN_TRANSIT',
+  RECEIVED = 'RECEIVED',
+  EXCEPTION = 'EXCEPTION',
+}
+
+export enum HandoverStatus {
+  AWAITING_ACKNOWLEDGEMENT = 'AWAITING_ACKNOWLEDGEMENT',
+  DELIVERED = 'DELIVERED',
+  DISPUTED = 'DISPUTED',
 }
 
 export enum SupportCapTier {

@@ -13,6 +13,7 @@ import { GrowthPassportView } from '../passport/GrowthPassportView';
 import { NeedsAssessmentForm } from '../passport/NeedsAssessmentForm';
 import { MechanicSupportCatalog } from '../benefits/MechanicSupportCatalog';
 import { MechanicRequestsView } from '../benefits/MechanicRequestsView';
+import { MechanicTrackingView } from '../procurement/MechanicTrackingView';
 import { WorkshopListItem } from '../workshops/WorkshopListPanel';
 
 export function MechanicPortal({
@@ -133,6 +134,7 @@ export function MechanicPortal({
             />
           ) : (
             <>
+              <MechanicTrackingView workshopId={workshop.id} />
               <MechanicSupportCatalog workshopId={workshop.id} />
               <MechanicRequestsView />
             </>

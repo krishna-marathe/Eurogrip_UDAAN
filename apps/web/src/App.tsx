@@ -15,7 +15,6 @@ import {
 } from './components/StateViews';
 import { LandingPage } from './features/public/LandingPage';
 import { LoginPage } from './features/auth/LoginPage';
-import { RoleHomePage } from './features/portals/RoleHomePage';
 import { DesktopPortalLayout } from './layouts/RoleLayouts';
 import { WorkshopListPanel } from './features/workshops/WorkshopListPanel';
 import { WorkshopRegistrationForm } from './features/workshops/WorkshopRegistrationForm';
@@ -27,6 +26,9 @@ import { RegionalReviewQueue } from './features/benefits/RegionalReviewQueue';
 import { RegionalRequestDetail } from './features/benefits/RegionalRequestDetail';
 import { RegionalBudgetDashboard } from './features/benefits/RegionalBudgetDashboard';
 import { NationalAdminPortal } from './features/benefits/NationalAdminPortal';
+import { RegionalProcurementPortal } from './features/procurement/RegionalProcurementPortal';
+import { DistributorPortal } from './features/procurement/DistributorPortal';
+import { DealerFulfilmentPortal } from './features/procurement/DealerFulfilmentPortal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -79,6 +81,7 @@ const DEALER_NAV = [
   { to: '/dealer', label: 'Cluster Workshops' },
   { to: '/dealer/register', label: 'Register Workshop' },
   { to: '/dealer/support', label: 'Support Requests' },
+  { to: '/dealer/fulfilment', label: 'Shipments & Handover' },
 ];
 
 const FIELD_NAV = [
@@ -87,9 +90,14 @@ const FIELD_NAV = [
   { to: '/field/register', label: 'Register Workshop' },
 ];
 
+const DISTRIBUTOR_NAV = [
+  { to: '/distributor', label: 'Warehouse & Dispatch' },
+];
+
 const REGIONAL_NAV = [
   { to: '/regional', label: 'Regional Overview' },
   { to: '/regional/requests', label: 'Request Review Queue' },
+  { to: '/regional/procurement', label: 'Procurement & POs' },
   { to: '/regional/budgets', label: 'Budgets & Ledger' },
 ];
 
@@ -199,6 +207,19 @@ export function App() {
                     navItems={DEALER_NAV}
                   >
                     <DealerSupportView />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dealer/fulfilment"
+              element={
+                <ProtectedRoute allowedRoles={[Role.DEALER]}>
+                  <DesktopPortalLayout
+                    portalTitle="Dealer Hub Portal"
+                    navItems={DEALER_NAV}
+                  >
+                    <DealerFulfilmentPortal />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }
@@ -331,13 +352,31 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/regional/procurement"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <RegionalProcurementPortal />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Distributor & National Admin Shells */}
             <Route
               path="/distributor/*"
               element={
                 <ProtectedRoute allowedRoles={[Role.DISTRIBUTOR]}>
-                  <RoleHomePage portalTitle="Distributor Logistics Portal" />
+                  <DesktopPortalLayout
+                    portalTitle="Distributor Logistics Portal"
+                    navItems={DISTRIBUTOR_NAV}
+                  >
+                    <DistributorPortal />
+                  </DesktopPortalLayout>
                 </ProtectedRoute>
               }
             />

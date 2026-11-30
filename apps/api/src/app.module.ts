@@ -4,8 +4,10 @@ import { BenefitsModule } from './benefits/benefits.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { OriginCsrfMiddleware } from './common/middleware/origin-csrf.middleware';
 import { HealthController } from './health/health.controller';
+import { LogisticsModule } from './logistics/logistics.module';
 import { PassportModule } from './passport/passport.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProcurementModule } from './procurement/procurement.module';
 import { WorkshopsModule } from './workshops/workshops.module';
 
 @Module({
@@ -16,6 +18,8 @@ import { WorkshopsModule } from './workshops/workshops.module';
     PassportModule,
     BenefitsModule,
     BudgetsModule,
+    ProcurementModule,
+    LogisticsModule,
   ],
   controllers: [HealthController],
 })
