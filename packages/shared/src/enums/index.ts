@@ -71,3 +71,31 @@ export enum BenefitRequestStatus {
   UTILIZATION_REVIEWED = 'UTILIZATION_REVIEWED',
   CANCELLED = 'CANCELLED',
 }
+
+export enum N2VPriorityBand {
+  HIGH = 'HIGH',
+  STANDARD = 'STANDARD',
+  LOW = 'LOW',
+}
+
+export enum BudgetReservationStatus {
+  RESERVED = 'RESERVED',
+  COMMITTED = 'COMMITTED',
+  RELEASED = 'RELEASED',
+  SPENT = 'SPENT',
+}
+
+export enum BudgetLedgerEventType {
+  ALLOCATE = 'ALLOCATE',
+  RESERVE = 'RESERVE',
+  COMMIT = 'COMMIT',
+  SPEND = 'SPEND',
+  RELEASE = 'RELEASE',
+  ADJUST = 'ADJUST',
+}
+
+export enum SupportCapTier {
+  ESSENTIAL = 'ESSENTIAL',
+  GROWTH = 'GROWTH',
+  ADVANCED = 'ADVANCED',
+}

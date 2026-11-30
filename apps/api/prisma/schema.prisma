@@ -72,6 +72,49 @@ enum OutboxStatus {
   FAILED
 }
 
+enum BenefitRequestStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  WAITLISTED
+  REJECTED
+  ORDERED
+  IN_TRANSIT
+  AT_DEALER
+  DELIVERED
+  UTILIZATION_REVIEWED
+  CANCELLED
+}
+
+enum N2VPriorityBand {
+  HIGH
+  STANDARD
+  LOW
+}
+
+enum BudgetReservationStatus {
+  RESERVED
+  COMMITTED
+  RELEASED
+  SPENT
+}
+
+enum BudgetLedgerEventType {
+  ALLOCATE
+  RESERVE
+  COMMIT
+  SPEND
+  RELEASE
+  ADJUST
+}
+
+enum SupportCapTier {
+  ESSENTIAL
+  GROWTH
+  ADVANCED
+}
+
 model Region {
   id           String        @id @default(uuid()) @db.Uuid
   code         String        @unique
@@ -83,6 +126,7 @@ model Region {
   distributors Distributor[]
   dealerHubs   DealerHub[]
   workshops    Workshop[]
+  budgets      Budget[]
 }
 
 model Cluster {
@@ -152,6 +196,12 @@ model User {
   assessments     WorkshopAssessment[]
   consents        Consent[]
   auditLogs       AuditLog[]
+  submittedBenefits BenefitRequest[]     @relation("BenefitSubmittedBy")
+  reviewedBenefits  BenefitRequest[]     @relation("BenefitReviewedBy")
+  approvedBenefits  BenefitRequest[]     @relation("BenefitApprovedBy")
+  needAssessments   NeedAssessment[]
+  benefitAllocations BenefitAllocation[]
+  budgetLedgers     BudgetLedger[]
 }
 
 model RoleAssignment {
@@ -216,6 +266,9 @@ model Workshop {
   assessments            WorkshopAssessment[]
   equipment              WorkshopEquipment[]
   consents               Consent[]
+  supportLimits          WorkshopSupportLimit[]
+  benefitRequests        BenefitRequest[]
+  benefitAllocations     BenefitAllocation[]
 
   @@index([regionId])
   @@index([clusterId])
@@ -271,6 +324,7 @@ model EquipmentItem {
   isDemoSeed  Boolean             @default(false)
   createdAt   DateTime            @default(now()) @db.Timestamptz(6)
   workshops   WorkshopEquipment[]
+  catalogItems BenefitCatalogItem[]
 }
 
 model WorkshopEquipment {
@@ -286,6 +340,7 @@ model WorkshopEquipment {
   updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
   workshop        Workshop           @relation(fields: [workshopId], references: [id], onDelete: Cascade)
   equipmentItem   EquipmentItem      @relation(fields: [equipmentItemId], references: [id])
+  benefitRequests BenefitRequest[]
 
   @@unique([workshopId, equipmentItemId, isRequired])
   @@index([workshopId])
@@ -307,6 +362,7 @@ model WorkshopAssessment {
   assessedAt           DateTime         @default(now()) @db.Timestamptz(6)
   workshop             Workshop         @relation(fields: [workshopId], references: [id], onDelete: Cascade)
   assessor             User             @relation(fields: [assessorId], references: [id])
+  needAssessments      NeedAssessment[]
 
   @@index([workshopId, assessedAt])
 }
@@ -362,4 +418,182 @@ model OutboxEvent {
   processedAt DateTime?    @db.Timestamptz(6)
 
   @@index([status, createdAt])
+}
+
+model BenefitCatalogItem {
+  id               String                  @id @default(uuid()) @db.Uuid
+  sku              String                  @unique
+  name             String
+  description      String
+  category         String
+  equipmentItemId  String?                 @db.Uuid
+  currentVersion   Int                     @default(1)
+  unitPricePaise   Int
+  eligibilityNotes String?
+  isActive         Boolean                 @default(true)
+  isDemoSeed       Boolean                 @default(false)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(6)
+  equipmentItem    EquipmentItem?          @relation(fields: [equipmentItemId], references: [id])
+  versions         BenefitCatalogVersion[]
+  benefitRequests  BenefitRequest[]
+  allocations      BenefitAllocation[]
+
+  @@index([isActive, category])
+}
+
+model BenefitCatalogVersion {
+  id             String             @id @default(uuid()) @db.Uuid
+  catalogItemId  String             @db.Uuid
+  version        Int
+  unitPricePaise Int
+  effectiveFrom  DateTime           @default(now()) @db.Timestamptz(6)
+  notes          String?
+  catalogItem    BenefitCatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@unique([catalogItemId, version])
+}
+
+model Budget {
+  id             String              @id @default(uuid()) @db.Uuid
+  regionId       String              @db.Uuid
+  fiscalYear     String
+  category       String              @default("EQUIPMENT_SUPPORT")
+  allocatedPaise Int
+  reservedPaise  Int                 @default(0)
+  committedPaise Int                 @default(0)
+  spentPaise     Int                 @default(0)
+  isDemoSeed     Boolean             @default(false)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(6)
+  region         Region              @relation(fields: [regionId], references: [id])
+  reservations   BudgetReservation[]
+  ledger         BudgetLedger[]
+
+  @@unique([regionId, fiscalYear, category])
+  @@index([regionId])
+}
+
+model WorkshopSupportLimit {
+  id             String         @id @default(uuid()) @db.Uuid
+  workshopId     String         @db.Uuid
+  fiscalYear     String
+  capTier        SupportCapTier @default(GROWTH)
+  annualCapPaise Int
+  usedPaise      Int            @default(0)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+  workshop       Workshop       @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@unique([workshopId, fiscalYear])
+}
+
+model BenefitRequest {
+  id                      String               @id @default(uuid()) @db.Uuid
+  workshopId              String               @db.Uuid
+  catalogItemId           String               @db.Uuid
+  catalogVersion          Int
+  requestedUnitPricePaise Int
+  quantity                Int                  @default(1)
+  requestedTotalPaise     Int
+  linkedEquipmentId       String?              @db.Uuid
+  reason                  String
+  expectedUtilization     String
+  expectedBenefit         String
+  observations            String?
+  status                  BenefitRequestStatus @default(SUBMITTED)
+  statusReason            String?
+  submittedById           String               @db.Uuid
+  reviewedById            String?              @db.Uuid
+  approvedById            String?              @db.Uuid
+  createdAt               DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime             @updatedAt @db.Timestamptz(6)
+  workshop                Workshop             @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  catalogItem             BenefitCatalogItem   @relation(fields: [catalogItemId], references: [id])
+  linkedEquipment         WorkshopEquipment?   @relation(fields: [linkedEquipmentId], references: [id])
+  submittedBy             User                 @relation("BenefitSubmittedBy", fields: [submittedById], references: [id])
+  reviewedBy              User?                @relation("BenefitReviewedBy", fields: [reviewedById], references: [id])
+  approvedBy              User?                @relation("BenefitApprovedBy", fields: [approvedById], references: [id])
+  needAssessments         NeedAssessment[]
+  allocation              BenefitAllocation?
+
+  @@index([workshopId, status])
+  @@index([status, createdAt])
+  @@index([catalogItemId])
+}
+
+model NeedAssessment {
+  id                   String              @id @default(uuid()) @db.Uuid
+  benefitRequestId     String              @db.Uuid
+  workshopAssessmentId String?             @db.Uuid
+  assessorId           String              @db.Uuid
+  need                 Int
+  utilization          Int
+  businessImpact       Int
+  costEffectiveness    Int
+  priorHistory         Int
+  computedScore        Float
+  priorityBand         N2VPriorityBand
+  ruleVersion          String              @default("N2V-v1.0")
+  rationale            String
+  overrideReason       String?
+  isLatest             Boolean             @default(true)
+  assessedAt           DateTime            @default(now()) @db.Timestamptz(6)
+  benefitRequest       BenefitRequest      @relation(fields: [benefitRequestId], references: [id], onDelete: Cascade)
+  workshopAssessment   WorkshopAssessment? @relation(fields: [workshopAssessmentId], references: [id])
+  assessor             User                @relation(fields: [assessorId], references: [id])
+
+  @@index([benefitRequestId, assessedAt])
+}
+
+model BenefitAllocation {
+  id                 String             @id @default(uuid()) @db.Uuid
+  benefitRequestId   String             @unique @db.Uuid
+  workshopId         String             @db.Uuid
+  catalogItemId      String             @db.Uuid
+  catalogVersion     Int
+  unitPricePaise     Int
+  quantity           Int
+  approvedTotalPaise Int
+  approvedById       String             @db.Uuid
+  status             String             @default("AWAITING_PROCUREMENT")
+  approvedAt         DateTime           @default(now()) @db.Timestamptz(6)
+  benefitRequest     BenefitRequest     @relation(fields: [benefitRequestId], references: [id], onDelete: Cascade)
+  workshop           Workshop           @relation(fields: [workshopId], references: [id])
+  catalogItem        BenefitCatalogItem @relation(fields: [catalogItemId], references: [id])
+  approvedBy         User               @relation(fields: [approvedById], references: [id])
+  reservation        BudgetReservation?
+
+  @@index([workshopId])
+}
+
+model BudgetReservation {
+  id           String                  @id @default(uuid()) @db.Uuid
+  budgetId     String                  @db.Uuid
+  allocationId String                  @unique @db.Uuid
+  amountPaise  Int
+  status       BudgetReservationStatus @default(RESERVED)
+  createdAt    DateTime                @default(now()) @db.Timestamptz(6)
+  releasedAt   DateTime?               @db.Timestamptz(6)
+  budget       Budget                  @relation(fields: [budgetId], references: [id])
+  allocation   BenefitAllocation       @relation(fields: [allocationId], references: [id])
+
+  @@index([budgetId, status])
+}
+
+model BudgetLedger {
+  id                String                @id @default(uuid()) @db.Uuid
+  budgetId          String                @db.Uuid
+  eventType         BudgetLedgerEventType
+  amountPaise       Int
+  balanceAfterPaise Int
+  referenceType     String
+  referenceId       String
+  actorId           String                @db.Uuid
+  notes             String?
+  createdAt         DateTime              @default(now()) @db.Timestamptz(6)
+  budget            Budget                @relation(fields: [budgetId], references: [id])
+  actor             User                  @relation(fields: [actorId], references: [id])
+
+  @@index([budgetId, createdAt])
 }

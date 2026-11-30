@@ -21,6 +21,12 @@ import { WorkshopListPanel } from './features/workshops/WorkshopListPanel';
 import { WorkshopRegistrationForm } from './features/workshops/WorkshopRegistrationForm';
 import { WorkshopDetailPage } from './features/workshops/WorkshopDetailPage';
 import { MechanicPortal } from './features/mechanic/MechanicPortal';
+import { FieldAssessmentQueue } from './features/benefits/FieldAssessmentQueue';
+import { DealerSupportView } from './features/benefits/DealerSupportView';
+import { RegionalReviewQueue } from './features/benefits/RegionalReviewQueue';
+import { RegionalRequestDetail } from './features/benefits/RegionalRequestDetail';
+import { RegionalBudgetDashboard } from './features/benefits/RegionalBudgetDashboard';
+import { NationalAdminPortal } from './features/benefits/NationalAdminPortal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -72,14 +78,22 @@ function ProtectedRoute({
 const DEALER_NAV = [
   { to: '/dealer', label: 'Cluster Workshops' },
   { to: '/dealer/register', label: 'Register Workshop' },
+  { to: '/dealer/support', label: 'Support Requests' },
 ];
 
 const FIELD_NAV = [
   { to: '/field', label: 'Assigned Workshops' },
+  { to: '/field/assessments', label: 'N2V Assessment Queue' },
   { to: '/field/register', label: 'Register Workshop' },
 ];
 
-const REGIONAL_NAV = [{ to: '/regional', label: 'Regional Overview' }];
+const REGIONAL_NAV = [
+  { to: '/regional', label: 'Regional Overview' },
+  { to: '/regional/requests', label: 'Request Review Queue' },
+  { to: '/regional/budgets', label: 'Budgets & Ledger' },
+];
+
+const ADMIN_NAV = [{ to: '/admin', label: 'National Overview' }];
 
 export function App() {
   return (
@@ -176,6 +190,19 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/dealer/support"
+              element={
+                <ProtectedRoute allowedRoles={[Role.DEALER]}>
+                  <DesktopPortalLayout
+                    portalTitle="Dealer Hub Portal"
+                    navItems={DEALER_NAV}
+                  >
+                    <DealerSupportView />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Field Representative Portal */}
             <Route
@@ -221,6 +248,19 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/field/assessments"
+              element={
+                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
+                  <DesktopPortalLayout
+                    portalTitle="Field Representative Portal"
+                    navItems={FIELD_NAV}
+                  >
+                    <FieldAssessmentQueue />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Regional Admin Portal */}
             <Route
@@ -252,6 +292,45 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/regional/requests"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <RegionalReviewQueue />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/regional/requests/:id"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <RegionalRequestDetail />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/regional/budgets"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <RegionalBudgetDashboard />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Distributor & National Admin Shells */}
             <Route
@@ -266,7 +345,12 @@ export function App() {
               path="/admin/*"
               element={
                 <ProtectedRoute allowedRoles={[Role.NATIONAL_ADMIN]}>
-                  <RoleHomePage portalTitle="National Admin Portal" />
+                  <DesktopPortalLayout
+                    portalTitle="National Admin Portal"
+                    navItems={ADMIN_NAV}
+                  >
+                    <NationalAdminPortal />
+                  </DesktopPortalLayout>
                 </ProtectedRoute>
               }
             />

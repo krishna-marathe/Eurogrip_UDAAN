@@ -1,37 +1,39 @@
 # Eurogrip Udaan — Progress Log
 
-## Current Status: Phase 2 — Workshop Onboarding & Growth Passport (Completed, awaiting user review)
+## Current Status: Phase 3 — Benefits, Needs-to-Value Allocation & Budget Management (Completed, awaiting user review)
 
 ### Completed Phases
 - **Phase 0 — Planning**: Inspected workspace, verified prerequisites, and produced the approved 20-section implementation plan artifact.
-- **Phase 1 — Foundation**:
-  - Verified startup, browser login/logout, session invalidation on logout, production demo-auth guard, and added `OriginCsrfMiddleware` ([origin-csrf.middleware.ts](file:///c:/Users/marat/Downloads/3%20rd%20Year/EUROGRIP%20UDAAN/apps/api/src/common/middleware/origin-csrf.middleware.ts)) for cookie-authenticated state-changing requests.
-  - Created local Git checkpoint `e31e74d` (`chore: Phase 1 foundation checkpoint`) before Phase 2.
-  - Added real ESLint (`eslint.config.mjs`) distinct from `tsc --noEmit` (`npm run typecheck`).
-- **Phase 2 — Workshop Onboarding & Growth Passport**:
-  - **Database & Shared Enums**: Extended `packages/shared` and `apps/api/prisma/schema.prisma` with `WorkshopCategory`, `LocationTier`, `EquipmentCondition`, `AssessmentType`, `AssessmentSource`, `CORRECTION_REQUIRED` verification status, `WorkshopVerification`, `EquipmentItem`, `WorkshopEquipment`, `WorkshopAssessment`, and `Consent`. Applied forward migration `20261130192309_phase2_workshop_passport` without resetting existing data and synced 6 demo equipment items.
-  - **Backend API**:
-    - `POST /api/v1/workshops`, `GET /api/v1/workshops` (search/filters/pagination), `GET /api/v1/workshops/:id`, `PATCH /api/v1/workshops/:id`, `POST /api/v1/workshops/:id/verify` (row-locked `FOR UPDATE` atomic Influence ID + Growth Passport issuance, idempotent replay, no mechanic self-verification), `GET /api/v1/dealer-hubs`.
-    - Duplicate detection (normalized phone, normalized name in cluster, Haversine <500m) sets `duplicateFlag` + `duplicateReason` without auto-rejecting.
-    - Local-demo mechanic account provisioning creates a new `User`, `WorkshopMember`, and `RoleAssignment` without exposing passwords or allowing existing-account hijacking.
-    - `GET /api/v1/workshops/:id/passport` (real-DB milestone progress + future Phase 3–5+ milestones + non-certification disclaimer), `POST/GET /api/v1/workshops/:id/assessments` (preserves full history, distinguishes `SELF_REPORTED` vs `VERIFIED_FIELD`), `GET /api/v1/workshops/:id/equipment`, `GET /api/v1/equipment/catalog`.
+- **Phase 1 — Foundation**: Monorepo, Docker PostgreSQL 16 (port `55432`), Prisma foundation, `HttpOnly` cookie session auth, CSRF origin validation, scoped RBAC, and role-aware PWA layouts.
+- **Phase 2 — Workshop Onboarding & Growth Passport**: Local Git checkpoint `eb4de50`, forward migration `20261130192309_phase2_workshop_passport`, dealer/field workshop registration, duplicate flagging, row-locked atomic verification (`InfluenceId` + `GrowthPassport`), preserved `WorkshopAssessment` history, and EN/HI/MR mobile mechanic portal.
+- **Phase 3 — Benefits, Needs-to-Value Allocation & Budget Management**:
+  - **Database & Seed**: Applied forward migration `20261130194616_phase3_benefits_n2v_budgets` adding `BenefitCatalogItem`, `BenefitCatalogVersion`, `Budget`, `WorkshopSupportLimit`, `BenefitRequest`, `NeedAssessment`, `BenefitAllocation`, `BudgetReservation`, and `BudgetLedger`. Seeded 7 planning-benchmark catalog items (₹240–₹800 including ₹750 golden-path tool) and regional budgets (Maharashtra ₹5,000, Karnataka ₹4,000).
+  - **Backend APIs**:
+    - `GET /api/v1/benefits/catalog`, `PATCH /api/v1/benefits/catalog/:id` (immutable price versioning).
+    - `GET /api/v1/workshops/:id/benefit-recommendations` (rule-based matching against Growth Passport equipment needs), `GET /api/v1/workshops/:id/allocations`.
+    - `POST /api/v1/benefit-requests`, `GET /api/v1/benefit-requests` (deterministic priority + age ordering), `GET /api/v1/benefit-requests/:id`.
+    - `POST /api/v1/benefit-requests/:id/review` (server-side 5-factor `calculateN2VScore`, neutral `3` prior history for first-time applicants).
+    - `POST /api/v1/benefit-requests/:id/approve` (20-step concurrency-safe PostgreSQL transaction with `FOR UPDATE` locking in order `Budget -> WorkshopSupportLimit -> BenefitRequest`, `Idempotency-Key` + payload hash validation, stale price detection, separation of duties, annual cap check, and atomic `BenefitAllocation` + `BudgetReservation` + `BudgetLedger(RESERVE)`).
+    - `POST /api/v1/benefit-requests/:id/waitlist`, `/reject`, and `/cancel` (atomic reservation release + `BudgetLedger(RELEASE)`).
+    - `GET /api/v1/budgets`, `GET /api/v1/budgets/:id`, `GET /api/v1/budgets/:id/ledger`, `POST /api/v1/budgets/:id/adjust`.
   - **Frontend Portals**:
-    - Dealer Portal (`/dealer`, `/dealer/register`, `/dealer/workshops/:id`): KPI summary, search/filters, 3-step registration form (React Hook Form + Zod), verification workflow, and assessment access.
-    - Field Representative Portal (`/field`, `/field/register`, `/field/workshops/:id`): Assigned territory workshops, verification, and needs assessment form.
-    - Mechanic Mobile-First Portal (`/m`, `/m/passport`, `/m/tools`, `/m/growth`, `/m/help`): Influence ID card, Growth Passport, equipment inventory/requirements, self-reported needs form, EN/HI/MR translations.
-    - Regional Admin Portal (`/regional`, `/regional/workshops/:id`): Scoped workshop overview, counts, filters, and detail/assessment visibility.
+    - Mechanic mobile-first catalog, recommendations, support request submission, request status (`Awaiting Procurement`), and Growth Passport integration (`EN`/`HI`/`MR`).
+    - Field Representative 5-factor N2V assessment queue & rubric scoring form.
+    - Dealer cluster support requests view.
+    - Regional Admin review queue, request review detail (score breakdown, annual cap, budget availability, Approve/Waitlist/Reject/Cancel), and Regional Budget & Ledger dashboard.
+    - National Admin regional budgets overview and versioned catalog management.
 
 ### Verification Commands & Results (Post-Final Edit)
-- `npm run lint` (ESLint): Passed with 0 errors across the repository.
+- `npm run lint` (ESLint): Passed with 0 errors across the repo.
 - `npm run typecheck` (`tsc --noEmit`): Passed across `@udaan/shared`, `@udaan/api`, `@udaan/web`.
-- `npm run build`: Passed across `@udaan/shared`, `@udaan/api`, `@udaan/web`.
-- `npm run test`: Passed — `@udaan/shared` (4/4 Vitest), `@udaan/api` (1/1 Jest), `@udaan/web` (1/1 Vitest).
-- `npm run test:e2e --workspace=@udaan/api`: Passed — 3/3 Supertest suites against live Docker PostgreSQL (covering all 15 Phase 2 integration scenarios: non-stocking & stocking registration, cross-hub `403`, mechanic self-verify `403`, atomic/idempotent/concurrent verification, duplicate flagging, assessment history, mechanic ownership isolation, regional admin isolation, invalid payloads `400`, CSRF origin check `403`, logout session invalidation `401`).
-- `npm run test:e2e:browser`: Passed — 1/1 Playwright Chromium E2E test across Desktop (`1440×900`) and Mobile (`390×844`) viewports covering the complete 10-step Phase 2 demonstration scenario, reload persistence, EN/MR switching, and Karnataka regional admin `Access Denied`.
+- `npm run build`: Passed across all 3 workspaces (`vite build` in 5.46s).
+- `npm run test`: Passed — `@udaan/shared` (6/6 Vitest: N2V golden-path 91, min/max, neutral history, band boundaries, invalid/fractional inputs), `@udaan/api` (1/1 Jest), `@udaan/web` (1/1 Vitest).
+- `npm run test:e2e --workspace=@udaan/api`: Passed — 2/2 Supertest suites (5/5 tests against live Docker PostgreSQL, including ₹750 approval against ₹5,000, concurrent ₹3,000 × 2 race allowing exactly 1, idempotency replay/conflict, separation of duties, cross-territory `403`, atomic cancellation/release, and ledger reconciliation).
+- `npm run test:e2e:browser`: Passed — 2/2 Playwright Chromium E2E tests (`phase2.spec.ts` 6.2s + `phase3.spec.ts` 6.5s) across Desktop (`1440×900`) and Mobile (`390×844`) viewports.
 
-### Known Limitations
-- `apps/web` `RoleLayouts` sidebar links and `MechanicPortal` cover Phase 1–2 routes; Benefits/N2V/Budgets (Phase 3), Procurement (Phase 4), and Referrals/Advocacy (Phase 5) are intentionally deferred.
-- Local-demo mechanic provisioning assigns the local demo password (`DEMO_SEED_PASSWORD` or `UdaanDemo!2026`) and is blocked when `NODE_ENV=production`.
+### Known Limitations & Strict Scope Boundary
+- Procurement batching, supplier POs, distributor shipments, physical delivery confirmation, and referral/advocacy attribution are intentionally deferred to **Phase 4** and **Phase 5**.
+- Approved equipment allocations remain `AWAITING_PROCUREMENT` and are never added to mechanic owned inventory or marked delivered in Phase 3.
 
 ### Remaining Work
-- **Phase 3 — Benefits, Needs-to-Value Allocation & Budget Management** (awaiting user approval).
+- **Phase 4 — Procurement & Handover** (awaiting user approval).

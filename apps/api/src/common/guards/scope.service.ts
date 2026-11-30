@@ -109,6 +109,18 @@ export class ScopeService {
     );
   }
 
+  assertRegionAccess(actor: AuthenticatedActor, regionId: string): void {
+    if (this.hasNationalScope(actor)) {
+      return;
+    }
+    const regionIds = this.getScopedIds(actor, ScopeType.REGION);
+    if (!regionIds.includes(regionId)) {
+      throw new ForbiddenException(
+        'Access denied: resource belongs to another region',
+      );
+    }
+  }
+
   /**
    * Resolve and authorize region/cluster/dealerHub for workshop onboarding.
    * Prevents client payload spoofing into unauthorized territories.

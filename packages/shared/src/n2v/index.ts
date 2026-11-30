@@ -6,7 +6,7 @@ export interface N2VInputs {
   priorHistory?: number | null;
 }
 
-export type N2VPriorityTier = 'HIGH' | 'STANDARD' | 'LOWER';
+export type N2VPriorityTier = 'HIGH' | 'STANDARD' | 'LOW';
 
 export interface N2VResult {
   score: number;
@@ -43,7 +43,7 @@ export function calculateN2VScore(inputs: N2VInputs): N2VResult {
     5;
 
   const tier: N2VPriorityTier =
-    score >= 80 ? 'HIGH' : score >= 60 ? 'STANDARD' : 'LOWER';
+    score >= 80 ? 'HIGH' : score >= 60 ? 'STANDARD' : 'LOW';
 
   return { score, tier, normalizedHistory };
 }

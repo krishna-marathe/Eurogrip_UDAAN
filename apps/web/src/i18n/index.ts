@@ -39,6 +39,14 @@ const resources = {
         disclaimer:
           'Growth Record only (independent of tyre sales). Participation does not represent official Eurogrip certification.',
       },
+      benefits: {
+        catalogTitle: 'Functional Support Catalog',
+        recommended: 'Recommended for Your Workshop',
+        requestSupport: 'Request Support',
+        myRequests: 'My Support Requests',
+        awaitingProcurement: 'Approved · Awaiting Procurement',
+        demoValue: 'Planning Value (Demo)',
+      },
     },
   },
   hi: {
@@ -78,6 +86,14 @@ const resources = {
         disclaimer:
           'केवल ग्रोथ रिकॉर्ड (टायर बिक्री से स्वतंत्र)। यह आधिकारिक यूरोग्रिप प्रमाणन नहीं है।',
       },
+      benefits: {
+        catalogTitle: 'उपकरण सहायता कैटलॉग',
+        recommended: 'आपके वर्कशॉप के लिए अनुशंसित',
+        requestSupport: 'सहायता का अनुरोध करें',
+        myRequests: 'मेरे सहायता अनुरोध',
+        awaitingProcurement: 'स्वीकृत · खरीद की प्रतीक्षा में',
+        demoValue: 'योजना मूल्य (डेमो)',
+      },
     },
   },
   mr: {
@@ -116,6 +132,14 @@ const resources = {
         recordNeeds: 'गरजा नोंदवा',
         disclaimer:
           'केवळ ग्रोथ रेकॉर्ड (टायर विक्रीपासून स्वतंत्र). हे अधिकृत युरोग्रिप प्रमाणपत्र नाही.',
+      },
+      benefits: {
+        catalogTitle: 'साधने सहाय्य कॅटलॉग',
+        recommended: 'तुमच्या वर्कशॉपसाठी शिफारस केलेले',
+        requestSupport: 'सहाय्याची विनंती करा',
+        myRequests: 'माझ्या सहाय्य विनंत्या',
+        awaitingProcurement: 'मंजूर · खरेदीच्या प्रतीक्षेत',
+        demoValue: 'नियोजन मूल्य (डेमो)',
       },
     },
   },

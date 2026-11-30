@@ -11,6 +11,8 @@ import { MobileMechanicLayout } from '../../layouts/RoleLayouts';
 import { apiFetch } from '../../lib/api';
 import { GrowthPassportView } from '../passport/GrowthPassportView';
 import { NeedsAssessmentForm } from '../passport/NeedsAssessmentForm';
+import { MechanicSupportCatalog } from '../benefits/MechanicSupportCatalog';
+import { MechanicRequestsView } from '../benefits/MechanicRequestsView';
 import { WorkshopListItem } from '../workshops/WorkshopListPanel';
 
 export function MechanicPortal({
@@ -111,17 +113,17 @@ export function MechanicPortal({
       )}
 
       {section === 'tools' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-brand-charcoal">
-              {t('passport.existingEquipment')} & Requirements
+              {t('benefits.catalogTitle')}
             </h2>
             <button
               type="button"
               onClick={() => setShowNeedsForm((v) => !v)}
-              className="min-h-[44px] px-3 rounded-md bg-brand-orange text-white text-xs font-semibold"
+              className="min-h-[44px] px-3 rounded-md border border-gray-300 bg-white text-brand-charcoal text-xs font-semibold"
             >
-              {showNeedsForm ? 'Close Form' : `+ ${t('passport.recordNeeds')}`}
+              {showNeedsForm ? 'Back to Catalog' : `+ ${t('passport.recordNeeds')}`}
             </button>
           </div>
           {showNeedsForm ? (
@@ -130,10 +132,10 @@ export function MechanicPortal({
               onSuccess={() => setShowNeedsForm(false)}
             />
           ) : (
-            <GrowthPassportView
-              workshopId={workshop.id}
-              onRecordNeeds={() => setShowNeedsForm(true)}
-            />
+            <>
+              <MechanicSupportCatalog workshopId={workshop.id} />
+              <MechanicRequestsView />
+            </>
           )}
         </div>
       )}

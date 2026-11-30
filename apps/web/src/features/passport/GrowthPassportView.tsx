@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatInrFromPaise } from '@udaan/shared';
 import { CheckCircle2, Circle, Clock } from 'lucide-react';
 import {
   ErrorState,
@@ -78,6 +79,20 @@ export function GrowthPassportView({
     queryKey: ['passport', workshopId],
     queryFn: () =>
       apiFetch<{ passport: PassportData }>(`/workshops/${workshopId}/passport`),
+  });
+
+  const allocationsQuery = useQuery({
+    queryKey: ['allocations', workshopId],
+    queryFn: () =>
+      apiFetch<{
+        data: Array<{
+          id: string;
+          approvedTotalPaise: number;
+          status: string;
+          approvedAt: string;
+          catalogItem: { name: string; sku: string };
+        }>;
+      }>(`/workshops/${workshopId}/allocations`),
   });
 
   if (passportQuery.isLoading) {
@@ -263,6 +278,38 @@ export function GrowthPassportView({
           )}
         </div>
       </div>
+
+      {/* Approved Support Allocations (Awaiting Procurement — NOT delivered) */}
+      {(allocationsQuery.data?.data.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-green-200 bg-white p-5">
+          <h3 className="text-sm font-semibold text-brand-charcoal mb-3">
+            Approved Equipment Support
+          </h3>
+          <div className="space-y-2">
+            {allocationsQuery.data!.data.map((al) => (
+              <div
+                key={al.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-gray-100 bg-green-50/40 p-3 text-sm"
+              >
+                <div>
+                  <span className="font-semibold text-brand-charcoal">
+                    {al.catalogItem.name}
+                  </span>
+                  <p className="text-xs text-gray-500">
+                    Approved Value: {formatInrFromPaise(al.approvedTotalPaise)}{' '}
+                    · {new Date(al.approvedAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded bg-amber-100 text-amber-900">
+                  {al.status === 'AWAITING_PROCUREMENT'
+                    ? 'Awaiting Procurement (Not Delivered)'
+                    : al.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Assessment History */}
       <div className="rounded-lg border border-gray-200 bg-white p-5">

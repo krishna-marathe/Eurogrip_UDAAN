@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import {
   AssessmentSource,
+  BudgetLedgerEventType,
   EquipmentCondition,
   LocationTier,
   PrismaClient,
@@ -72,6 +73,156 @@ async function ensureEquipmentCatalog() {
   }
 }
 
+async function ensurePhase3DemoData() {
+  const equipmentMap = new Map<string, string>();
+  const allEq = await prisma.equipmentItem.findMany();
+  for (const eq of allEq) {
+    equipmentMap.set(eq.code, eq.id);
+  }
+
+  const catalogItems = [
+    {
+      sku: 'BEN-PRESSURE-GAUGE',
+      name: 'Precision Air Pressure Gauge (Demo)',
+      description: 'Calibrated two-wheeler tyre pressure gauge (PSI/bar). Synthetic planning benchmark.',
+      category: 'Measurement',
+      unitPricePaise: 45000,
+      eqCode: 'EQ-PRESSURE-GAUGE',
+      eligibilityNotes: 'Available to verified stocking and non-stocking workshops.',
+    },
+    {
+      sku: 'BEN-PUNCTURE-KIT',
+      name: 'Tubeless Puncture Repair Toolkit (Demo)',
+      description: 'Complete tubeless puncture reamer, plugger, and strips kit.',
+      category: 'Repair',
+      unitPricePaise: 50000,
+      eqCode: 'EQ-PUNCTURE-KIT',
+      eligibilityNotes: 'Available to verified workshops offering puncture repair.',
+    },
+    {
+      sku: 'BEN-TYRE-LEVER',
+      name: 'Forged Tyre Lever Set (Demo)',
+      description: 'Pair of forged steel two-wheeler tyre levers for safe mounting.',
+      category: 'Mounting',
+      unitPricePaise: 70000,
+      eqCode: 'EQ-TYRE-LEVER',
+      eligibilityNotes: 'Recommended for workshops with missing/worn mounting tools.',
+    },
+    {
+      sku: 'BEN-TREAD-GAUGE',
+      name: 'Tread Depth Inspection Gauge (Demo)',
+      description: 'Brand-neutral manual tread depth gauge (mm).',
+      category: 'Measurement',
+      unitPricePaise: 80000,
+      eqCode: 'EQ-TREAD-GAUGE',
+      eligibilityNotes: 'Supports neutral tyre safety inspection.',
+    },
+    {
+      sku: 'BEN-TSHIRT',
+      name: 'Mechanic Workshop T-Shirt (Demo)',
+      description: 'Breathable workshop workwear T-shirt.',
+      category: 'Workwear',
+      unitPricePaise: 24000,
+      eqCode: null,
+      eligibilityNotes: 'Available to verified active workshops.',
+    },
+    {
+      sku: 'BEN-BANNER',
+      name: 'Workshop Display Banner (Demo)',
+      description: 'Weather-resistant workshop signage banner.',
+      category: 'Signage',
+      unitPricePaise: 25000,
+      eqCode: null,
+      eligibilityNotes: 'Optional signage support; no exclusivity required.',
+    },
+    {
+      sku: 'BEN-GOLDEN-TOOL',
+      name: 'Two-Wheeler Bead Seater & Rim Protector Kit (Demo)',
+      description: 'Golden-path demonstration workshop tool (₹750 planning benchmark).',
+      category: 'Mounting',
+      unitPricePaise: 75000,
+      eqCode: 'EQ-BEAD-SEATER',
+      eligibilityNotes: 'Available to verified workshops without sales quotas.',
+    },
+  ];
+
+  for (const item of catalogItems) {
+    const existing = await prisma.benefitCatalogItem.findUnique({
+      where: { sku: item.sku },
+    });
+    if (!existing) {
+      const created = await prisma.benefitCatalogItem.create({
+        data: {
+          sku: item.sku,
+          name: item.name,
+          description: item.description,
+          category: item.category,
+          unitPricePaise: item.unitPricePaise,
+          equipmentItemId: item.eqCode ? equipmentMap.get(item.eqCode) ?? null : null,
+          eligibilityNotes: item.eligibilityNotes,
+          isActive: true,
+          isDemoSeed: true,
+          currentVersion: 1,
+        },
+      });
+      await prisma.benefitCatalogVersion.create({
+        data: {
+          catalogItemId: created.id,
+          version: 1,
+          unitPricePaise: item.unitPricePaise,
+          notes: 'Initial synthetic planning benchmark',
+        },
+      });
+    }
+  }
+
+  const adminNational = await prisma.user.findUnique({
+    where: { username: 'admin_national' },
+  });
+  const mh = await prisma.region.findUnique({ where: { code: 'MH' } });
+  const ka = await prisma.region.findUnique({ where: { code: 'KA' } });
+
+  if (adminNational && mh && ka) {
+    const ensureBudget = async (regionId: string, allocatedPaise: number, label: string) => {
+      const existing = await prisma.budget.findUnique({
+        where: {
+          regionId_fiscalYear_category: {
+            regionId,
+            fiscalYear: 'FY2026-27',
+            category: 'EQUIPMENT_SUPPORT',
+          },
+        },
+      });
+      if (!existing) {
+        const budget = await prisma.budget.create({
+          data: {
+            regionId,
+            fiscalYear: 'FY2026-27',
+            category: 'EQUIPMENT_SUPPORT',
+            allocatedPaise,
+            isDemoSeed: true,
+          },
+        });
+        await prisma.budgetLedger.create({
+          data: {
+            budgetId: budget.id,
+            eventType: BudgetLedgerEventType.ALLOCATE,
+            amountPaise: allocatedPaise,
+            balanceAfterPaise: allocatedPaise,
+            referenceType: 'SEED_ALLOCATION',
+            referenceId: budget.id,
+            actorId: adminNational.id,
+            notes: label,
+          },
+        });
+      }
+    };
+
+    await ensureBudget(mh.id, 500000, 'Initial Maharashtra demo equipment budget (₹5,000)');
+    await ensureBudget(ka.id, 400000, 'Initial Karnataka demo equipment budget (₹4,000)');
+  }
+}
+
 async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('FATAL: Refusing to run demo seed in NODE_ENV=production');
@@ -79,6 +230,15 @@ async function main() {
 
   const isReset = process.argv.includes('--reset');
   if (isReset) {
+    await prisma.budgetLedger.deleteMany({});
+    await prisma.budgetReservation.deleteMany({});
+    await prisma.benefitAllocation.deleteMany({});
+    await prisma.needAssessment.deleteMany({});
+    await prisma.benefitRequest.deleteMany({});
+    await prisma.workshopSupportLimit.deleteMany({});
+    await prisma.budget.deleteMany({});
+    await prisma.benefitCatalogVersion.deleteMany({});
+    await prisma.benefitCatalogItem.deleteMany({});
     await prisma.workshopAssessment.deleteMany({});
     await prisma.workshopEquipment.deleteMany({});
     await prisma.workshopVerification.deleteMany({});
@@ -105,8 +265,9 @@ async function main() {
     where: { username: 'admin_national' },
   });
   if (existingNational && !isReset) {
+    await ensurePhase3DemoData();
     console.log(
-      'Demo seed already present (equipment catalog synced). Pass --reset to re-seed.',
+      'Demo seed already present (equipment, catalog, and budgets synced). Pass --reset to re-seed.',
     );
     return;
   }
@@ -437,8 +598,10 @@ async function main() {
     ],
   });
 
+  await ensurePhase3DemoData();
+
   console.log(
-    `Seeded Eurogrip Udaan synthetic demo data (MH Dist: ${mhDist.code}, 3 workshops, 9 demo accounts, 6 equipment items).`,
+    `Seeded Eurogrip Udaan synthetic demo data (MH Dist: ${mhDist.code}, 3 workshops, 9 demo accounts, 6 equipment items, 7 catalog items, 2 regional budgets).`,
   );
 }
 
