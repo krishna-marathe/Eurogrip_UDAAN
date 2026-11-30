@@ -1,0 +1,6 @@
+# Architecture Decisions Log
+
+1. **Docker PostgreSQL Port `55432`**: Defaulted host port mapping to `55432:5432` in `docker-compose.yml` and `.env.example` because host ports `5432`/`5433` may be occupied by existing local PostgreSQL services.
+2. **React 18.3.1**: Selected React 18.3.1 for `@udaan/web` to ensure clean peer-dependency compatibility with Recharts, React Testing Library, and Tailwind/UI primitives.
+3. **HttpOnly Cookie Sessions**: Demo authentication issues `HttpOnly`, `SameSite=Lax` signed JWT cookies backed by a PostgreSQL `Session` table (`tokenHash` stored at rest) rather than `localStorage` tokens, and refuses to start if `DEMO_AUTH_ENABLED=true` in `NODE_ENV=production`.
+4. **Scoped Authorization in Backend**: `ScopeService` enforces role + territory (`REGION`, `CLUSTER`, `DEALER_HUB`, `WORKSHOP`) + workshop membership directly in Prisma queries.

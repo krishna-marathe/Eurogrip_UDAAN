@@ -1,0 +1,25 @@
+{
+  "name": "eurogrip-udaan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Eurogrip Udaan — Mechanic Growth & Advocacy Ecosystem (Student Competition Prototype)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@udaan/api",
+    "dev:web": "npm run dev --workspace=@udaan/web",
+    "build": "npm run build --workspace=@udaan/shared && npm run build --workspace=@udaan/api && npm run build --workspace=@udaan/web",
+    "lint": "npm run lint --workspace=@udaan/shared && npm run lint --workspace=@udaan/api && npm run lint --workspace=@udaan/web",
+    "typecheck": "npm run typecheck --workspace=@udaan/shared && npm run typecheck --workspace=@udaan/api && npm run typecheck --workspace=@udaan/web",
+    "test": "npm run test --workspace=@udaan/shared && npm run test --workspace=@udaan/api && npm run test --workspace=@udaan/web",
+    "db:migrate": "npm run db:migrate --workspace=@udaan/api",
+    "db:seed": "npm run db:seed --workspace=@udaan/api",
+    "db:reset:demo": "npm run db:reset:demo --workspace=@udaan/api"
+  }
+}

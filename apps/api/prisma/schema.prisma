@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MECHANIC
+  DEALER
+  FIELD_REP
+  DISTRIBUTOR
+  REGIONAL_ADMIN
+  NATIONAL_ADMIN
+}
+
+enum ScopeType {
+  NATIONAL
+  REGION
+  CLUSTER
+  DEALER_HUB
+  WORKSHOP
+}
+
+enum StockingType {
+  STOCKING
+  NON_STOCKING
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+model Region {
+  id           String        @id @default(uuid()) @db.Uuid
+  code         String        @unique
+  name         String
+  isDemoSeed   Boolean       @default(false)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(6)
+  clusters     Cluster[]
+  distributors Distributor[]
+  dealerHubs   DealerHub[]
+  workshops    Workshop[]
+}
+
+model Cluster {
+  id         String      @id @default(uuid()) @db.Uuid
+  regionId   String      @db.Uuid
+  code       String      @unique
+  name       String
+  isDemoSeed Boolean     @default(false)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(6)
+  region     Region      @relation(fields: [regionId], references: [id])
+  dealerHubs DealerHub[]
+  workshops  Workshop[]
+
+  @@index([regionId])
+}
+
+model Distributor {
+  id         String   @id @default(uuid()) @db.Uuid
+  regionId   String   @db.Uuid
+  code       String   @unique
+  name       String
+  isDemoSeed Boolean  @default(false)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  region     Region   @relation(fields: [regionId], references: [id])
+
+  @@index([regionId])
+}
+
+model DealerHub {
+  id         String     @id @default(uuid()) @db.Uuid
+  regionId   String     @db.Uuid
+  clusterId  String     @db.Uuid
+  code       String     @unique
+  name       String
+  city       String
+  latitude   Float?
+  longitude  Float?
+  isDemoSeed Boolean    @default(false)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(6)
+  region     Region     @relation(fields: [regionId], references: [id])
+  cluster    Cluster    @relation(fields: [clusterId], references: [id])
+  workshops  Workshop[]
+
+  @@index([regionId])
+  @@index([clusterId])
+}
+
+model User {
+  id              String           @id @default(uuid()) @db.Uuid
+  username        String           @unique
+  displayName     String
+  phoneNormalized String?          @unique
+  emailNormalized String?          @unique
+  passwordHash    String
+  language        String           @default("en")
+  isActive        Boolean          @default(true)
+  isDemoSeed      Boolean          @default(false)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(6)
+  roleAssignments RoleAssignment[]
+  sessions        Session[]
+  workshopMembers WorkshopMember[]
+  auditLogs       AuditLog[]
+}
+
+model RoleAssignment {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  role      Role
+  scopeType ScopeType
+  scopeId   String    @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role, scopeType, scopeId])
+  @@index([userId])
+  @@index([scopeType, scopeId])
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Workshop {
+  id                 String             @id @default(uuid()) @db.Uuid
+  influenceId        String?            @unique
+  name               String
+  regionId           String             @db.Uuid
+  clusterId          String             @db.Uuid
+  dealerHubId        String?            @db.Uuid
+  stockingType       StockingType       @default(NON_STOCKING)
+  verificationStatus VerificationStatus @default(PENDING)
+  duplicateFlag      Boolean            @default(false)
+  city               String
+  addressLine        String
+  isDemoSeed         Boolean            @default(false)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(6)
+  region             Region             @relation(fields: [regionId], references: [id])
+  cluster            Cluster            @relation(fields: [clusterId], references: [id])
+  dealerHub          DealerHub?         @relation(fields: [dealerHubId], references: [id])
+  members            WorkshopMember[]
+  growthPassport     GrowthPassport?
+
+  @@index([regionId])
+  @@index([clusterId])
+  @@index([dealerHubId])
+}
+
+model WorkshopMember {
+  id         String   @id @default(uuid()) @db.Uuid
+  workshopId String   @db.Uuid
+  userId     String   @db.Uuid
+  isPrimary  Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workshopId, userId])
+  @@index([userId])
+}
+
+model GrowthPassport {
+  id         String   @id @default(uuid()) @db.Uuid
+  workshopId String   @unique @db.Uuid
+  tierLabel  String   @default("Partner")
+  issuedAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  actor      User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorId        String
+  operation      String
+  idempotencyKey String
+  payloadHash    String
+  statusCode     Int
+  responseBody   Json?
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([actorId, operation, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  eventType   String
+  aggregateId String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(6)
+  processedAt DateTime?    @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+}

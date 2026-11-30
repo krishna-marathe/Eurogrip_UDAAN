@@ -1,0 +1,203 @@
+import React from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  HelpCircle,
+  Home,
+  LogOut,
+  QrCode,
+  TrendingUp,
+  Wrench,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../app/AuthContext';
+import { DemoBanner } from '../components/StateViews';
+
+export function LanguageSwitcher() {
+  const { i18n } = useTranslation();
+  return (
+    <select
+      aria-label="Language selector"
+      value={i18n.language}
+      onChange={(e) => i18n.changeLanguage(e.target.value)}
+      className="min-h-[44px] rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-brand-charcoal"
+    >
+      <option value="en">EN</option>
+      <option value="hi">हिन्दी</option>
+      <option value="mr">मराठी</option>
+    </select>
+  );
+}
+
+export function PublicLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <div className="min-h-screen flex flex-col bg-brand-surface">
+      <DemoBanner />
+      <header className="bg-white border-b border-gray-200">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2 font-bold text-lg">
+            <span className="inline-block w-3 h-3 rounded-sm bg-brand-orange" />
+            <span className="text-brand-charcoal">{t('appName')}</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <Link
+              to="/login"
+              className="min-h-[44px] inline-flex items-center px-4 rounded-md bg-brand-orange text-white text-sm font-semibold hover:bg-brand-orangeDark"
+            >
+              {t('signIn')}
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main className="flex-1">{children}</main>
+    </div>
+  );
+}
+
+export function MobileMechanicLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const navItems = [
+    { to: '/m', label: t('nav.home'), icon: Home },
+    { to: '/m/tools', label: t('nav.tools'), icon: Wrench },
+    { to: '/m/refer', label: t('nav.refer'), icon: QrCode },
+    { to: '/m/growth', label: t('nav.growth'), icon: TrendingUp },
+    { to: '/m/help', label: t('nav.help'), icon: HelpCircle },
+  ];
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-brand-surface pb-20">
+      <DemoBanner />
+      <header className="bg-white border-b border-gray-200 px-4 h-14 flex items-center justify-between">
+        <div>
+          <p className="text-xs text-gray-500">Mechanic Portal</p>
+          <p className="text-sm font-semibold text-brand-charcoal truncate max-w-[180px]">
+            {user?.displayName}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label={t('signOut')}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-gray-200 text-brand-charcoal hover:bg-gray-100"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </header>
+      <main className="flex-1 max-w-xl w-full mx-auto p-4">{children}</main>
+      <nav
+        aria-label="Mechanic bottom navigation"
+        className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex justify-around"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = location.pathname === item.to;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`min-h-[56px] flex-1 flex flex-col items-center justify-center text-xs font-medium ${
+                active ? 'text-brand-orange' : 'text-gray-600'
+              }`}
+            >
+              <Icon className="h-5 w-5 mb-0.5" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+export function DesktopPortalLayout({
+  portalTitle,
+  children,
+}: {
+  portalTitle: string;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-brand-surface">
+      <DemoBanner />
+      <div className="flex-1 flex">
+        <aside className="w-64 bg-brand-charcoal text-white hidden md:flex flex-col">
+          <div className="p-5 border-b border-gray-700">
+            <div className="flex items-center gap-2 font-bold text-base">
+              <span className="inline-block w-3 h-3 rounded-sm bg-brand-orange" />
+              <span>{t('appName')}</span>
+            </div>
+            <p className="text-xs text-gray-300 mt-1">{portalTitle}</p>
+          </div>
+          <nav className="flex-1 p-4 space-y-1 text-sm">
+            <div className="px-3 py-2 rounded-md bg-brand-orange text-white font-medium">
+              Overview
+            </div>
+            <p className="px-3 pt-4 text-xs uppercase tracking-wider text-gray-400">
+              Phase 1 Foundation
+            </p>
+            <p className="px-3 py-1 text-xs text-gray-400">
+              Additional domain modules unlock sequentially in Phases 2–6.
+            </p>
+          </nav>
+          <div className="p-4 border-t border-gray-700">
+            <p className="text-xs text-gray-300 truncate">{user?.displayName}</p>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-2 w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md bg-gray-700 hover:bg-gray-600 text-xs font-medium px-3"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>{t('signOut')}</span>
+            </button>
+          </div>
+        </aside>
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="bg-white border-b border-gray-200 px-6 h-16 flex items-center justify-between">
+            <h1 className="text-lg font-semibold text-brand-charcoal">
+              {portalTitle}
+            </h1>
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="md:hidden min-h-[44px] px-3 rounded-md border border-gray-300 text-xs font-medium"
+              >
+                {t('signOut')}
+              </button>
+            </div>
+          </header>
+          <main className="flex-1 p-6 max-w-6xl w-full mx-auto">
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

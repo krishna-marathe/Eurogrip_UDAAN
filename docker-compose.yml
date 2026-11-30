@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: udaan-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-udaan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-udaan_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-udaan_dev}
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - udaan_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-udaan} -d ${POSTGRES_DB:-udaan_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  udaan_pgdata:

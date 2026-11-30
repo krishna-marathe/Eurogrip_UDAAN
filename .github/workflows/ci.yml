@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: udaan
+          POSTGRES_PASSWORD: udaan_dev_password_change_me
+          POSTGRES_DB: udaan_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build --workspace=@udaan/shared
+      - run: npx prisma generate --workspace=@udaan/api
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test
+        env:
+          DATABASE_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:5432/udaan_dev?schema=public
+          DEMO_AUTH_ENABLED: "true"
+          JWT_SECRET: ci_test_secret_at_least_32_characters_long
+          NODE_ENV: test
