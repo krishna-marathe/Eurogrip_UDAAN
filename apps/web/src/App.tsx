@@ -29,6 +29,9 @@ import { NationalAdminPortal } from './features/benefits/NationalAdminPortal';
 import { RegionalProcurementPortal } from './features/procurement/RegionalProcurementPortal';
 import { DistributorPortal } from './features/procurement/DistributorPortal';
 import { DealerFulfilmentPortal } from './features/procurement/DealerFulfilmentPortal';
+import { PublicReferralPage } from './features/public/PublicReferralPage';
+import { DealerAdvocacyPortal } from './features/advocacy/DealerAdvocacyPortal';
+import { AdminAdvocacyPortal } from './features/advocacy/AdminAdvocacyPortal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -82,6 +85,7 @@ const DEALER_NAV = [
   { to: '/dealer/register', label: 'Register Workshop' },
   { to: '/dealer/support', label: 'Support Requests' },
   { to: '/dealer/fulfilment', label: 'Shipments & Handover' },
+  { to: '/dealer/referrals', label: 'Referrals & Purchases' },
 ];
 
 const FIELD_NAV = [
@@ -99,9 +103,13 @@ const REGIONAL_NAV = [
   { to: '/regional/requests', label: 'Request Review Queue' },
   { to: '/regional/procurement', label: 'Procurement & POs' },
   { to: '/regional/budgets', label: 'Budgets & Ledger' },
+  { to: '/regional/advocacy', label: 'Purchase Verification' },
 ];
 
-const ADMIN_NAV = [{ to: '/admin', label: 'National Overview' }];
+const ADMIN_NAV = [
+  { to: '/admin', label: 'National Overview' },
+  { to: '/admin/advocacy', label: 'Advocacy & Purchases' },
+];
 
 export function App() {
   return (
@@ -111,6 +119,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/r/:token" element={<PublicReferralPage />} />
 
             {/* Mechanic Mobile-First Portal */}
             <Route
@@ -134,6 +143,14 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
                   <MechanicPortal section="tools" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/refer"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="refer" />
                 </ProtectedRoute>
               }
             />
@@ -220,6 +237,19 @@ export function App() {
                     navItems={DEALER_NAV}
                   >
                     <DealerFulfilmentPortal />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dealer/referrals"
+              element={
+                <ProtectedRoute allowedRoles={[Role.DEALER]}>
+                  <DesktopPortalLayout
+                    portalTitle="Dealer Hub Portal"
+                    navItems={DEALER_NAV}
+                  >
+                    <DealerAdvocacyPortal />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }
@@ -365,6 +395,19 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/regional/advocacy"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <AdminAdvocacyPortal />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Distributor & National Admin Shells */}
             <Route
@@ -376,6 +419,19 @@ export function App() {
                     navItems={DISTRIBUTOR_NAV}
                   >
                     <DistributorPortal />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/advocacy"
+              element={
+                <ProtectedRoute allowedRoles={[Role.NATIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="National Admin Portal"
+                    navItems={ADMIN_NAV}
+                  >
+                    <AdminAdvocacyPortal />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }

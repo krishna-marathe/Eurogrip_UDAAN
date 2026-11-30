@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import {
   AssessmentSource,
+  AvailabilityStatus,
   BudgetLedgerEventType,
   EquipmentCondition,
   LocationTier,
@@ -8,6 +9,8 @@ import {
   Role,
   ScopeType,
   StockingType,
+  TyreConstruction,
+  TyreVehicleCategory,
   VerificationStatus,
   WorkshopCategory,
 } from '@prisma/client';
@@ -269,6 +272,145 @@ async function ensurePhase3DemoData() {
       },
     });
   }
+
+  // Phase 5: Synthetic Tyre Catalog (6-10 items)
+  const demoProducts = [
+    {
+      sku: 'TYRE-DEMO-SC-90100',
+      name: 'Udaan Demo Scooter Rear 90/100-10 TL',
+      vehicleCategory: TyreVehicleCategory.SCOOTER,
+      tyreSize: '90/100-10',
+      position: 'Rear',
+      construction: TyreConstruction.TUBELESS,
+      indicativePricePaise: 135000,
+    },
+    {
+      sku: 'TYRE-DEMO-SC-909012',
+      name: 'Udaan Demo Scooter Front 90/90-12 TL',
+      vehicleCategory: TyreVehicleCategory.SCOOTER,
+      tyreSize: '90/90-12',
+      position: 'Front',
+      construction: TyreConstruction.TUBELESS,
+      indicativePricePaise: 142000,
+    },
+    {
+      sku: 'TYRE-DEMO-CM-27518',
+      name: 'Udaan Demo Commuter Front 2.75-18 TT',
+      vehicleCategory: TyreVehicleCategory.COMMUTER_MOTORCYCLE,
+      tyreSize: '2.75-18',
+      position: 'Front',
+      construction: TyreConstruction.TUBE_TYPE,
+      indicativePricePaise: 155000,
+    },
+    {
+      sku: 'TYRE-DEMO-CM-8010018',
+      name: 'Udaan Demo Commuter Rear 80/100-18 TL',
+      vehicleCategory: TyreVehicleCategory.COMMUTER_MOTORCYCLE,
+      tyreSize: '80/100-18',
+      position: 'Rear',
+      construction: TyreConstruction.TUBELESS,
+      indicativePricePaise: 178000,
+    },
+    {
+      sku: 'TYRE-DEMO-CM-30018',
+      name: 'Udaan Demo Commuter Heavy Rear 3.00-18 TT',
+      vehicleCategory: TyreVehicleCategory.COMMUTER_MOTORCYCLE,
+      tyreSize: '3.00-18',
+      position: 'Rear',
+      construction: TyreConstruction.TUBE_TYPE,
+      indicativePricePaise: 185000,
+    },
+    {
+      sku: 'TYRE-DEMO-SP-1009017',
+      name: 'Udaan Demo Sports Front 100/80-17 TL',
+      vehicleCategory: TyreVehicleCategory.SPORTS_MOTORCYCLE,
+      tyreSize: '100/80-17',
+      position: 'Front',
+      construction: TyreConstruction.TUBELESS,
+      indicativePricePaise: 245000,
+    },
+    {
+      sku: 'TYRE-DEMO-SP-1407017',
+      name: 'Udaan Demo Sports Rear 140/70-17 TL',
+      vehicleCategory: TyreVehicleCategory.SPORTS_MOTORCYCLE,
+      tyreSize: '140/70-17',
+      position: 'Rear',
+      construction: TyreConstruction.TUBELESS,
+      indicativePricePaise: 365000,
+    },
+  ];
+
+  for (const prod of demoProducts) {
+    await prisma.product.upsert({
+      where: { sku: prod.sku },
+      update: {
+        name: prod.name,
+        indicativePricePaise: prod.indicativePricePaise,
+      },
+      create: {
+        ...prod,
+        isActive: true,
+        isEligibleForAdvocacy: true,
+        isDemoSeed: true,
+      },
+    });
+  }
+
+  // Authorize Dealer Hubs and Stocking Workshop as Sellers
+  const hubs = await prisma.dealerHub.findMany();
+  for (const hub of hubs) {
+    await prisma.authorizedSeller.upsert({
+      where: { dealerHubId: hub.id },
+      update: { isActive: true },
+      create: {
+        sellerType: 'DEALER_HUB',
+        dealerHubId: hub.id,
+        regionId: hub.regionId,
+        isActive: true,
+      },
+    });
+  }
+
+  const stockingWs = await prisma.workshop.findUnique({
+    where: { influenceId: 'UDN-MH-PNQ-0002' },
+  });
+  if (stockingWs) {
+    await prisma.authorizedSeller.upsert({
+      where: { workshopId: stockingWs.id },
+      update: { isActive: true },
+      create: {
+        sellerType: 'STOCKING_WORKSHOP',
+        workshopId: stockingWs.id,
+        regionId: stockingWs.regionId,
+        isActive: true,
+      },
+    });
+  }
+
+  const puneHub = await prisma.dealerHub.findUnique({
+    where: { code: 'HUB-PUNE-01' },
+  });
+  const scooterTyre = await prisma.product.findUnique({
+    where: { sku: 'TYRE-DEMO-SC-90100' },
+  });
+  if (puneHub && scooterTyre) {
+    await prisma.dealerProductAvailability.upsert({
+      where: {
+        dealerHubId_productId: {
+          dealerHubId: puneHub.id,
+          productId: scooterTyre.id,
+        },
+      },
+      update: {},
+      create: {
+        dealerHubId: puneHub.id,
+        productId: scooterTyre.id,
+        status: AvailabilityStatus.CONFIRMED_AVAILABLE,
+        confirmedAt: new Date(),
+        notes: 'Seeded demo availability confirmation',
+      },
+    });
+  }
 }
 
 async function main() {
@@ -278,6 +420,25 @@ async function main() {
 
   const isReset = process.argv.includes('--reset');
   if (isReset) {
+    const dbUrl = process.env.DATABASE_URL || '';
+    const isTestDb = dbUrl.includes('udaan_test');
+    if (!isTestDb && process.env.ALLOW_DEMO_RESET !== 'true') {
+      throw new Error(
+        'SAFETY GUARD: --reset on non-test database requires ALLOW_DEMO_RESET=true',
+      );
+    }
+    await prisma.purchaseReversal.deleteMany({});
+    await prisma.purchaseRiskFlag.deleteMany({});
+    await prisma.advocacyEvent.deleteMany({});
+    await prisma.purchaseVerification.deleteMany({});
+    await prisma.tyrePurchaseItem.deleteMany({});
+    await prisma.tyrePurchase.deleteMany({});
+    await prisma.fulfilmentRequest.deleteMany({});
+    await prisma.referralEvent.deleteMany({});
+    await prisma.referral.deleteMany({});
+    await prisma.dealerProductAvailability.deleteMany({});
+    await prisma.authorizedSeller.deleteMany({});
+    await prisma.product.deleteMany({});
     await prisma.utilizationReview.deleteMany({});
     await prisma.equipmentHandover.deleteMany({});
     await prisma.shipmentItem.deleteMany({});

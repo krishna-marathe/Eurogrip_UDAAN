@@ -161,6 +161,70 @@ enum UtilizationReviewStatus {
   COMPLETED
 }
 
+enum TyreVehicleCategory {
+  SCOOTER
+  COMMUTER_MOTORCYCLE
+  SPORTS_MOTORCYCLE
+}
+
+enum TyreConstruction {
+  TUBELESS
+  TUBE_TYPE
+}
+
+enum ReferralStatus {
+  CREATED
+  PRESENTED
+  PURCHASE_SUBMITTED
+  UNDER_VERIFICATION
+  VERIFIED
+  EXPIRED
+  CANCELLED
+  CORRECTION_REQUIRED
+  REJECTED
+  REVERSED
+}
+
+enum AvailabilityStatus {
+  CONFIRMED_AVAILABLE
+  CONFIRMED_UNAVAILABLE
+  NOT_CONFIRMED
+  STALE
+}
+
+enum FulfilmentStatus {
+  REQUESTED
+  CONFIRMED
+  UNAVAILABLE
+  REDEEMED
+  CANCELLED
+}
+
+enum PurchaseSourceType {
+  NON_STOCKING_REFERRAL
+  STOCKING_SELF_SALE
+}
+
+enum PurchaseStatus {
+  PENDING_VERIFICATION
+  CORRECTION_REQUIRED
+  VERIFIED
+  REJECTED
+  REVERSED
+}
+
+enum AdvocacyEventType {
+  REFERRAL_CREATED
+  PURCHASE_VERIFIED
+  PURCHASE_REVERSED
+}
+
+enum RiskFlagSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
 enum SupportCapTier {
   ESSENTIAL
   GROWTH
@@ -227,6 +291,9 @@ model DealerHub {
   cluster    Cluster    @relation(fields: [clusterId], references: [id])
   workshops  Workshop[]
   shipments  Shipment[]
+  authorizedSeller AuthorizedSeller?
+  availabilities   DealerProductAvailability[]
+  fulfilmentRequests FulfilmentRequest[]
 
   @@index([regionId])
   @@index([clusterId])
@@ -326,6 +393,10 @@ model Workshop {
   benefitAllocations     BenefitAllocation[]
   handovers              EquipmentHandover[]
   utilizationReviews     UtilizationReview[]
+  authorizedSeller       AuthorizedSeller?
+  referrals              Referral[]
+  tyrePurchases          TyrePurchase[]
+  advocacyEvents         AdvocacyEvent[]
 
   @@index([regionId])
   @@index([clusterId])
@@ -901,4 +972,203 @@ model UtilizationReview {
   workshop           Workshop                @relation(fields: [workshopId], references: [id])
 
   @@index([workshopId, status])
+}
+
+model Product {
+  id                    String                      @id @default(uuid()) @db.Uuid
+  sku                   String                      @unique
+  name                  String
+  vehicleCategory       TyreVehicleCategory
+  tyreSize              String
+  position              String
+  construction          TyreConstruction
+  indicativePricePaise  Int
+  isActive              Boolean                     @default(true)
+  isEligibleForAdvocacy Boolean                     @default(true)
+  isDemoSeed            Boolean                     @default(false)
+  createdAt             DateTime                    @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime                    @updatedAt @db.Timestamptz(6)
+  availabilities        DealerProductAvailability[]
+  purchaseItems         TyrePurchaseItem[]
+}
+
+model AuthorizedSeller {
+  id             String         @id @default(uuid()) @db.Uuid
+  sellerType     String
+  dealerHubId    String?        @unique @db.Uuid
+  workshopId     String?        @unique @db.Uuid
+  regionId       String         @db.Uuid
+  isActive       Boolean        @default(true)
+  authorizedById String?        @db.Uuid
+  authorizedAt   DateTime       @default(now()) @db.Timestamptz(6)
+  dealerHub      DealerHub?     @relation(fields: [dealerHubId], references: [id])
+  workshop       Workshop?      @relation(fields: [workshopId], references: [id])
+  purchases      TyrePurchase[]
+
+  @@index([regionId, isActive])
+}
+
+model DealerProductAvailability {
+  id            String             @id @default(uuid()) @db.Uuid
+  dealerHubId   String             @db.Uuid
+  productId     String             @db.Uuid
+  status        AvailabilityStatus @default(NOT_CONFIRMED)
+  confirmedById String?            @db.Uuid
+  confirmedAt   DateTime?          @db.Timestamptz(6)
+  notes         String?
+  updatedAt     DateTime           @updatedAt @db.Timestamptz(6)
+  dealerHub     DealerHub          @relation(fields: [dealerHubId], references: [id], onDelete: Cascade)
+  product       Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([dealerHubId, productId])
+}
+
+model Referral {
+  id                   String               @id @default(uuid()) @db.Uuid
+  workshopId           String               @db.Uuid
+  createdById          String               @db.Uuid
+  tokenHash            String               @unique
+  shortCode            String               @unique
+  vehicleCategory      TyreVehicleCategory?
+  tyrePosition         String?
+  requestedTyreSize    String?
+  requestedProductId   String?              @db.Uuid
+  preferredDealerHubId String?              @db.Uuid
+  status               ReferralStatus       @default(CREATED)
+  expiresAt            DateTime             @db.Timestamptz(6)
+  replacedById         String?              @db.Uuid
+  createdAt            DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(6)
+  workshop             Workshop             @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  events               ReferralEvent[]
+  fulfilmentRequests   FulfilmentRequest[]
+  purchase             TyrePurchase?
+
+  @@index([workshopId, status])
+  @@index([expiresAt])
+}
+
+model ReferralEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  referralId String   @db.Uuid
+  eventType  String
+  actorId    String?  @db.Uuid
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  referral   Referral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+
+  @@index([referralId, createdAt])
+}
+
+model FulfilmentRequest {
+  id                 String             @id @default(uuid()) @db.Uuid
+  referralId         String             @db.Uuid
+  dealerHubId        String             @db.Uuid
+  productId          String?            @db.Uuid
+  quantity           Int                @default(1)
+  availabilityStatus AvailabilityStatus @default(NOT_CONFIRMED)
+  fulfilmentStatus   FulfilmentStatus   @default(REQUESTED)
+  confirmedById      String?            @db.Uuid
+  confirmedAt        DateTime?          @db.Timestamptz(6)
+  notes              String?
+  createdAt          DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(6)
+  referral           Referral           @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  dealerHub          DealerHub          @relation(fields: [dealerHubId], references: [id])
+
+  @@index([dealerHubId, fulfilmentStatus])
+  @@index([referralId])
+}
+
+model TyrePurchase {
+  id                      String                 @id @default(uuid()) @db.Uuid
+  sourceType              PurchaseSourceType
+  workshopId              String                 @db.Uuid
+  sellerId                String                 @db.Uuid
+  referralId              String?                @unique @db.Uuid
+  invoiceNumberRaw        String
+  invoiceNumberNormalized String
+  financialYear           String
+  invoiceDate             DateTime               @db.Timestamptz(6)
+  totalAmountPaise        Int
+  totalTyreUnits          Int
+  status                  PurchaseStatus         @default(PENDING_VERIFICATION)
+  submittedById           String                 @db.Uuid
+  evidenceRef             String?
+  evidenceNotes           String?
+  createdAt               DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime               @updatedAt @db.Timestamptz(6)
+  workshop                Workshop               @relation(fields: [workshopId], references: [id])
+  seller                  AuthorizedSeller       @relation(fields: [sellerId], references: [id])
+  referral                Referral?              @relation(fields: [referralId], references: [id])
+  items                   TyrePurchaseItem[]
+  verifications           PurchaseVerification[]
+  reversal                PurchaseReversal?
+
+  @@unique([sellerId, invoiceNumberNormalized, financialYear])
+  @@index([workshopId, status])
+  @@index([status, createdAt])
+}
+
+model TyrePurchaseItem {
+  id             String       @id @default(uuid()) @db.Uuid
+  purchaseId     String       @db.Uuid
+  productId      String       @db.Uuid
+  quantity       Int
+  unitPricePaise Int
+  lineTotalPaise Int
+  purchase       TyrePurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  product        Product      @relation(fields: [productId], references: [id])
+}
+
+model PurchaseVerification {
+  id         String         @id @default(uuid()) @db.Uuid
+  purchaseId String         @db.Uuid
+  reviewerId String         @db.Uuid
+  decision   PurchaseStatus
+  reason     String?
+  notes      String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz(6)
+  purchase   TyrePurchase   @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseId, createdAt])
+}
+
+model AdvocacyEvent {
+  id         String             @id @default(uuid()) @db.Uuid
+  workshopId String             @db.Uuid
+  sourceType PurchaseSourceType
+  eventType  AdvocacyEventType
+  purchaseId String?            @db.Uuid
+  referralId String?            @db.Uuid
+  unitsDelta Int
+  actorId    String             @db.Uuid
+  notes      String?
+  createdAt  DateTime           @default(now()) @db.Timestamptz(6)
+  workshop   Workshop           @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@index([workshopId, createdAt])
+}
+
+model PurchaseRiskFlag {
+  id          String           @id @default(uuid()) @db.Uuid
+  purchaseId  String?          @db.Uuid
+  workshopId  String?          @db.Uuid
+  flagCode    String
+  severity    RiskFlagSeverity
+  description String
+  isResolved  Boolean          @default(false)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([isResolved, severity])
+}
+
+model PurchaseReversal {
+  id            String       @id @default(uuid()) @db.Uuid
+  purchaseId    String       @unique @db.Uuid
+  reversedById  String       @db.Uuid
+  reason        String
+  unitsReversed Int
+  reversedAt    DateTime     @default(now()) @db.Timestamptz(6)
+  purchase      TyrePurchase @relation(fields: [purchaseId], references: [id])
 }

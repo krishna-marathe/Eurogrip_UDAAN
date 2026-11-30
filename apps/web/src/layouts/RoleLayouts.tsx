@@ -5,7 +5,7 @@ import {
   HelpCircle,
   Home,
   LogOut,
-  TrendingUp,
+  QrCode,
   Wrench,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -69,7 +69,7 @@ export function MobileMechanicLayout({
     { to: '/m', label: t('nav.home'), icon: Home },
     { to: '/m/passport', label: t('nav.passport'), icon: Award },
     { to: '/m/tools', label: t('nav.tools'), icon: Wrench },
-    { to: '/m/growth', label: t('nav.growth'), icon: TrendingUp },
+    { to: '/m/refer', label: t('nav.refer'), icon: QrCode },
     { to: '/m/help', label: t('nav.help'), icon: HelpCircle },
   ];
 

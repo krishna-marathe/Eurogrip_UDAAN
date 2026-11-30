@@ -1,4 +1,5 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { AdvocacyModule } from './advocacy/advocacy.module';
 import { AuthModule } from './auth/auth.module';
 import { BenefitsModule } from './benefits/benefits.module';
 import { BudgetsModule } from './budgets/budgets.module';
@@ -20,6 +21,7 @@ import { WorkshopsModule } from './workshops/workshops.module';
     BudgetsModule,
     ProcurementModule,
     LogisticsModule,
+    AdvocacyModule,
   ],
   controllers: [HealthController],
 })

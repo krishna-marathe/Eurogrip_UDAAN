@@ -14,12 +14,13 @@ import { NeedsAssessmentForm } from '../passport/NeedsAssessmentForm';
 import { MechanicSupportCatalog } from '../benefits/MechanicSupportCatalog';
 import { MechanicRequestsView } from '../benefits/MechanicRequestsView';
 import { MechanicTrackingView } from '../procurement/MechanicTrackingView';
+import { MechanicReferPortal } from '../advocacy/MechanicReferPortal';
 import { WorkshopListItem } from '../workshops/WorkshopListPanel';
 
 export function MechanicPortal({
   section,
 }: {
-  section: 'home' | 'passport' | 'tools' | 'growth' | 'help';
+  section: 'home' | 'passport' | 'tools' | 'refer' | 'growth' | 'help';
 }) {
   const { t } = useTranslation();
   const [showNeedsForm, setShowNeedsForm] = useState(false);
@@ -141,6 +142,8 @@ export function MechanicPortal({
           )}
         </div>
       )}
+
+      {section === 'refer' && <MechanicReferPortal workshopId={workshop.id} />}
 
       {section === 'help' && (
         <div className="rounded-lg border border-gray-200 bg-white p-5 space-y-3 text-sm">

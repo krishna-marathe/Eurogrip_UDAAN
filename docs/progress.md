@@ -1,33 +1,40 @@
 # Eurogrip Udaan — Progress Log
 
-## Current Status: Phase 4 — Procurement, Distributor Inventory, Logistics & Verified Equipment Delivery (Completed, awaiting user review)
+## Current Status: Phase 5 — Influence Network, Referrals, DealerBridge & Purchase Attribution (Completed, awaiting user review)
 
 ### Completed Phases
 - **Phase 0 — Planning**: Inspected workspace, verified prerequisites, and produced the approved 20-section implementation plan artifact.
 - **Phase 1 — Foundation**: Monorepo, Docker PostgreSQL 16 (port `55432`), Prisma foundation, `HttpOnly` cookie session auth, CSRF origin validation, scoped RBAC, and role-aware PWA layouts.
-- **Phase 2 — Workshop Onboarding & Growth Passport**: Local Git checkpoint `eb4de50`, forward migration `20261130192309_phase2_workshop_passport`, dealer/field workshop registration, duplicate flagging, row-locked atomic verification, preserved `WorkshopAssessment` history, and EN/HI/MR mobile mechanic portal.
-- **Phase 3 — Benefits, Needs-to-Value Allocation & Budget Management**: Local Git checkpoint `91aed7d`, forward migration `20261130194616_phase3_benefits_n2v_budgets`, 7 planning-benchmark catalog items, regional budgets (MH ₹5,000, KA ₹4,000), server-side `calculateN2VScore`, row-locked approval/cancellation, and append-only `BudgetLedger`.
-- **Phase 4 — Procurement, Distributor Inventory, Logistics & Verified Equipment Delivery**:
-  - **Database & Seed**: Applied forward migration `20261130200951_phase4_procurement_logistics` adding `Supplier`, `ProcurementBatch`, `ProcurementBatchItem`, `PurchaseOrder`, `PurchaseOrderItem`, `GoodsReceipt`, `GoodsReceiptItem`, `SupplierInvoice`, `InventoryBalance`, `InventoryMovement`, `Shipment`, `ShipmentItem`, `EquipmentHandover`, `UtilizationReview`, `RECOGNIZE_EXPENDITURE`, and `WorkshopEquipment.providedByUdaan`. Seeded 3 fictional suppliers.
-  - **Procurement & Financial Lifecycle**:
-    - `GET /api/v1/procurement/queue`, `POST /api/v1/procurement/batches` (`FOR UPDATE` row-locked + `Idempotency-Key` + `@unique(allocationId)`), `POST /api/v1/purchase-orders`, `POST /api/v1/purchase-orders/:id/confirm` (`RESERVED -> COMMITTED` keeping `Available` unchanged), `POST /api/v1/purchase-orders/:id/receipts` (distributor goods receipt with `QUARANTINE` for damaged items and excess-quantity guard), and `POST /api/v1/purchase-orders/:id/reconcile` (`COMMITTED -> SPENT` via `RECOGNIZE_EXPENDITURE` ledger event).
-  - **Inventory, Shipments, Handover & Utilization**:
-    - `GET /api/v1/inventory`, `GET /api/v1/inventory/movements`, `POST /api/v1/shipments`, `POST /api/v1/shipments/:id/dispatch` (`DISTRIBUTOR -> IN_TRANSIT`), `POST /api/v1/shipments/:id/receive` (`IN_TRANSIT -> DEALER_HUB`), `POST /api/v1/handovers`, `POST /api/v1/handovers/:id/acknowledge` (mechanic or assisted field rep only; dealers blocked `403`; atomically updates `WorkshopEquipment` once, Growth Passport `EQUIPMENT_DELIVERY` milestone, and creates 30-day `UtilizationReview`), and `POST /api/v1/utilization-reviews/:id/complete`.
+- **Phase 2 — Workshop Onboarding & Growth Passport**: Forward migration `20261130192309_phase2_workshop_passport`, dealer/field workshop registration, duplicate flagging, row-locked atomic verification, preserved `WorkshopAssessment` history, and EN/HI/MR mobile mechanic portal.
+- **Phase 3 — Benefits, Needs-to-Value Allocation & Budget Management**: Forward migration `20261130194616_phase3_benefits_n2v_budgets`, 7 planning-benchmark catalog items, regional budgets (MH ₹5,000, KA ₹4,000), server-side `calculateN2VScore`, row-locked approval/cancellation, and append-only `BudgetLedger`.
+- **Phase 4 — Procurement, Distributor Inventory, Logistics & Verified Equipment Delivery**: Local Git checkpoint `7165058`, forward migration `20261130200951_phase4_procurement_logistics`, consolidated batching, simulated POs (`RESERVED -> COMMITTED -> SPENT`), distributor goods receipts, shipments, dealer handovers, mechanic acknowledgement, and 30-day utilization reviews.
+- **Phase 5 — Influence Network, Referrals, DealerBridge & Purchase Attribution**:
+  - **Test Database Isolation**: Created dedicated `udaan_test` PostgreSQL database for Jest integration/concurrency tests ([jest-e2e-setup.ts](file:///c:/Users/marat/Downloads/3%20rd%20Year/EUROGRIP%20UDAAN/apps/api/test/jest-e2e-setup.ts)) and guarded `seed.ts --reset` against running on non-test databases without `ALLOW_DEMO_RESET=true`.
+  - **Database & Seed**: Applied forward migration `20261130204059_phase5_referrals_advocacy` adding `Product`, `AuthorizedSeller`, `DealerProductAvailability`, `Referral`, `ReferralEvent`, `FulfilmentRequest`, `TyrePurchase`, `TyrePurchaseItem`, `PurchaseVerification`, `AdvocacyEvent`, `PurchaseRiskFlag`, and `PurchaseReversal`. Seeded 7 synthetic two-wheeler tyres and authorized sellers.
+  - **Backend APIs**:
+    - Public rate-limited `GET /api/v1/public/referrals/:token` (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, minimal safe fields only) and `GET /api/v1/dealers/nearby` (Haversine straight-line demo distance).
+    - `POST/GET /api/v1/referrals` (128-bit `crypto.randomBytes`, `SHA-256` `tokenHash`, 14-day validity), `POST /api/v1/referrals/:id/replace-token` & `/cancel`.
+    - `POST/GET /api/v1/fulfilment-requests`, `POST /api/v1/fulfilment-requests/:id/confirm`, `POST /api/v1/dealers/:id/availability`.
+    - `POST /api/v1/tyre-purchases` (Path A `NON_STOCKING_REFERRAL` + Path B `STOCKING_SELF_SALE` with seller-scoped invoice uniqueness, `FOR UPDATE` referral lock, `LARGE_QUANTITY` risk flags).
+    - `POST /api/v1/tyre-purchases/:id/verify|request-correction|reject|reverse` (enforces `submittedById !== actor.id` separation of duties, atomic `AdvocacyEvent` creation/reversal).
+    - `GET /api/v1/workshops/:id/advocacy` & `GET /api/v1/advocacy/overview` (strictly separate from Growth Record & N2V).
   - **Frontend Portals**:
-    - Regional Admin Procurement & POs (`/regional/procurement`), Distributor Warehouse & Dispatch (`/distributor`), Dealer Shipments & Handover (`/dealer/fulfilment`), and Mechanic Equipment Tracking & Utilization Feedback (`/m/tools`).
+    - Public Customer Referral Page (`/r/:token`).
+    - Mechanic Mobile-First Refer & Advocacy Portal (`/m/refer`) with real scannable `QRCodeSVG` (`qrcode.react`), copy link, separate Advocacy Record, and conditional authorized stocking self-sale form.
+    - Dealer Referrals & Purchase Evidence Portal (`/dealer/referrals`).
+    - Regional & National Admin Purchase Verification Control Center (`/regional/advocacy`, `/admin/advocacy`).
 
 ### Verification Commands & Results (Post-Final Edit)
 - `npm run lint` (ESLint): Passed with 0 errors.
-- `npm run typecheck` (`tsc --noEmit`): Passed across `@udaan/shared`, `@udaan/api`, `@udaan/web`.
-- `npm run build`: Passed across all 3 workspaces.
+- `npm run typecheck` (`tsc --noEmit`): Passed across `@udaan/shared`, `@udaan/api`, and `@udaan/web`.
+- `npm run build`: Passed across all 3 workspaces (`vite build` in 9.86s).
 - `npm run test`: Passed — `@udaan/shared` (6/6 Vitest), `@udaan/api` (1/1 Jest), `@udaan/web` (1/1 Vitest).
-- `npm run test:e2e --workspace=@udaan/api` (`--runInBand`): Passed — 3/3 Supertest suites (6/6 integration tests against live Docker PostgreSQL, including concurrent batching `[201, 409]`, `RESERVED -> COMMITTED -> SPENT` transitions, blocking Phase 3 cancel after PO commit `409`, excess goods receipt `409`, dealer impersonation blocked `403`, concurrent mechanic acknowledgement `[201, 409]`, Growth Passport milestone update, and 30-day utilization review creation).
-- `npm run test:e2e:browser` (`workers: 1`): Passed — 3/3 Playwright Chromium E2E suites (`phase2.spec.ts` 6.2s, `phase3.spec.ts` 6.4s, `phase4.spec.ts` 7.5s) across Desktop (`1440×900`) and Mobile (`390×844`) viewports.
+- `npm run test:e2e --workspace=@udaan/api` (`--runInBand` against isolated `udaan_test`): Passed — 4/4 suites (7/7 integration/concurrency tests covering Phases 1–5).
+- `npm run test:e2e:browser` (`workers: 1`): Passed — 4/4 Playwright Chromium E2E suites (`phase2.spec.ts` 7.4s, `phase3.spec.ts` 6.7s, `phase4.spec.ts` 7.7s, `phase5.spec.ts` 7.7s) across Desktop (`1440×900`) and Mobile (`390×844`) viewports.
 
 ### Known Limitations & Strict Scope Boundary
-- MVP batches constrain allocations to a single compatible regional budget (`budgetId`) and require whole-quantity fulfilment per allocation line.
-- Post-confirmation PO cancellation is blocked (`409`); no simulated supplier refunds or partial invoice variance releases are implemented in MVP.
-- Referrals, QR tokens, purchase attribution, invoice verification for sales, and analytics dashboards belong to **Phase 5** and **Phase 6**.
+- Incremental sales measurement, baseline/control DiD cohort evaluation, ROI calculators, and comprehensive fraud analytics belong to **Phase 6**.
+- Public dealer proximity uses straight-line Haversine distance on seeded demo coordinates, not live road-routing or live tyre ERP stock.
 
 ### Remaining Work
-- **Phase 5 — Influence Network, Referrals & Purchase Attribution** (awaiting user approval).
+- **Phase 6 — Analytics, Impact Measurement & Fraud Prevention** (awaiting user approval).

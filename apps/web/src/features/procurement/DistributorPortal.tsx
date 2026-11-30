@@ -43,7 +43,12 @@ interface ShipmentRow {
   shipmentNumber: string;
   status: string;
   dealerHub: { name: string; city: string };
-  items: Array<{ id: string; quantity: number; catalogItem: { name: string } }>;
+  items: Array<{
+    id: string;
+    quantity: number;
+    catalogItem: { name: string };
+    allocation: { id: string };
+  }>;
 }
 
 export function DistributorPortal() {
@@ -140,6 +145,9 @@ export function DistributorPortal() {
   const pos = posQuery.data?.data ?? [];
   const inventory = invQuery.data?.data ?? [];
   const shipments = shipmentsQuery.data?.data ?? [];
+  const shippedAllocationIds = new Set(
+    shipments.flatMap((s) => s.items.map((i) => i.allocation.id)),
+  );
 
   return (
     <div className="space-y-6">
@@ -223,7 +231,9 @@ export function DistributorPortal() {
                     </button>
                   )}
                   {(po.status === 'RECEIVED' || po.status === 'RECONCILED') &&
-                    shipments.length === 0 && (
+                    po.batch.items.some(
+                      (i) => !shippedAllocationIds.has(i.allocationId),
+                    ) && (
                       <button
                         type="button"
                         disabled={createShipmentMutation.isPending}
