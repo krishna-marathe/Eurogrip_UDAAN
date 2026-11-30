@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   HelpCircle,
   Home,
   LogOut,
-  QrCode,
   TrendingUp,
   Wrench,
 } from 'lucide-react';
@@ -67,8 +67,8 @@ export function MobileMechanicLayout({
 
   const navItems = [
     { to: '/m', label: t('nav.home'), icon: Home },
+    { to: '/m/passport', label: t('nav.passport'), icon: Award },
     { to: '/m/tools', label: t('nav.tools'), icon: Wrench },
-    { to: '/m/refer', label: t('nav.refer'), icon: QrCode },
     { to: '/m/growth', label: t('nav.growth'), icon: TrendingUp },
     { to: '/m/help', label: t('nav.help'), icon: HelpCircle },
   ];
@@ -103,7 +103,7 @@ export function MobileMechanicLayout({
       <main className="flex-1 max-w-xl w-full mx-auto p-4">{children}</main>
       <nav
         aria-label="Mechanic bottom navigation"
-        className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex justify-around"
+        className="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex justify-around z-20"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -126,15 +126,23 @@ export function MobileMechanicLayout({
   );
 }
 
+export interface SidebarNavItem {
+  to: string;
+  label: string;
+}
+
 export function DesktopPortalLayout({
   portalTitle,
+  navItems = [],
   children,
 }: {
   portalTitle: string;
+  navItems?: SidebarNavItem[];
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -155,15 +163,22 @@ export function DesktopPortalLayout({
             <p className="text-xs text-gray-300 mt-1">{portalTitle}</p>
           </div>
           <nav className="flex-1 p-4 space-y-1 text-sm">
-            <div className="px-3 py-2 rounded-md bg-brand-orange text-white font-medium">
-              Overview
-            </div>
-            <p className="px-3 pt-4 text-xs uppercase tracking-wider text-gray-400">
-              Phase 1 Foundation
-            </p>
-            <p className="px-3 py-1 text-xs text-gray-400">
-              Additional domain modules unlock sequentially in Phases 2–6.
-            </p>
+            {navItems.map((item) => {
+              const active = location.pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`block px-3 py-2.5 rounded-md font-medium ${
+                    active
+                      ? 'bg-brand-orange text-white'
+                      : 'text-gray-200 hover:bg-gray-700'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
           <div className="p-4 border-t border-gray-700">
             <p className="text-xs text-gray-300 truncate">{user?.displayName}</p>
@@ -178,8 +193,8 @@ export function DesktopPortalLayout({
           </div>
         </aside>
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="bg-white border-b border-gray-200 px-6 h-16 flex items-center justify-between">
-            <h1 className="text-lg font-semibold text-brand-charcoal">
+          <header className="bg-white border-b border-gray-200 px-4 md:px-6 h-16 flex items-center justify-between">
+            <h1 className="text-lg font-semibold text-brand-charcoal truncate">
               {portalTitle}
             </h1>
             <div className="flex items-center gap-3">
@@ -193,7 +208,7 @@ export function DesktopPortalLayout({
               </button>
             </div>
           </header>
-          <main className="flex-1 p-6 max-w-6xl w-full mx-auto">
+          <main className="flex-1 p-4 md:p-6 max-w-6xl w-full mx-auto">
             {children}
           </main>
         </div>

@@ -24,6 +24,37 @@ export enum VerificationStatus {
   PENDING = 'PENDING',
   VERIFIED = 'VERIFIED',
   REJECTED = 'REJECTED',
+  CORRECTION_REQUIRED = 'CORRECTION_REQUIRED',
+}
+
+export enum WorkshopCategory {
+  ROADSIDE_PUNCTURE_SHOP = 'ROADSIDE_PUNCTURE_SHOP',
+  INDEPENDENT_TWO_WHEELER_MECHANIC = 'INDEPENDENT_TWO_WHEELER_MECHANIC',
+  TYRE_RETAILER_AND_FITTER = 'TYRE_RETAILER_AND_FITTER',
+  ESTABLISHED_MULTI_MECHANIC_WORKSHOP = 'ESTABLISHED_MULTI_MECHANIC_WORKSHOP',
+}
+
+export enum LocationTier {
+  URBAN = 'URBAN',
+  SEMI_URBAN = 'SEMI_URBAN',
+  RURAL = 'RURAL',
+}
+
+export enum EquipmentCondition {
+  GOOD = 'GOOD',
+  WORN = 'WORN',
+  MISSING = 'MISSING',
+  DAMAGED = 'DAMAGED',
+}
+
+export enum AssessmentType {
+  BASELINE = 'BASELINE',
+  FOLLOW_UP = 'FOLLOW_UP',
+}
+
+export enum AssessmentSource {
+  SELF_REPORTED = 'SELF_REPORTED',
+  VERIFIED_FIELD = 'VERIFIED_FIELD',
 }
 
 export enum BenefitRequestStatus {

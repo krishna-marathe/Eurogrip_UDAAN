@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Role } from '@udaan/shared';
+import { ApiError } from './lib/api';
 import { AuthProvider, useAuth } from './app/AuthContext';
 import {
   LoadingState,
@@ -15,8 +16,27 @@ import {
 import { LandingPage } from './features/public/LandingPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { RoleHomePage } from './features/portals/RoleHomePage';
+import { DesktopPortalLayout } from './layouts/RoleLayouts';
+import { WorkshopListPanel } from './features/workshops/WorkshopListPanel';
+import { WorkshopRegistrationForm } from './features/workshops/WorkshopRegistrationForm';
+import { WorkshopDetailPage } from './features/workshops/WorkshopDetailPage';
+import { MechanicPortal } from './features/mechanic/MechanicPortal';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.status === 403 || error.status === 404)
+        ) {
+          return false;
+        }
+        return failureCount < 2;
+      },
+    },
+  },
+});
 
 function ProtectedRoute({
   allowedRoles,
@@ -49,6 +69,18 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
+const DEALER_NAV = [
+  { to: '/dealer', label: 'Cluster Workshops' },
+  { to: '/dealer/register', label: 'Register Workshop' },
+];
+
+const FIELD_NAV = [
+  { to: '/field', label: 'Assigned Workshops' },
+  { to: '/field/register', label: 'Register Workshop' },
+];
+
+const REGIONAL_NAV = [{ to: '/regional', label: 'Regional Overview' }];
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -58,43 +90,175 @@ export function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
 
+            {/* Mechanic Mobile-First Portal */}
             <Route
-              path="/m/*"
+              path="/m"
               element={
                 <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
-                  <RoleHomePage portalTitle="Mechanic Portal" isMechanic />
+                  <MechanicPortal section="home" />
                 </ProtectedRoute>
               }
             />
             <Route
-              path="/dealer/*"
+              path="/m/passport"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="passport" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/tools"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="tools" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/growth"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="growth" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/help"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="help" />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Dealer Portal */}
+            <Route
+              path="/dealer"
               element={
                 <ProtectedRoute allowedRoles={[Role.DEALER]}>
-                  <RoleHomePage portalTitle="Dealer Hub Portal" />
+                  <DesktopPortalLayout
+                    portalTitle="Dealer Hub Portal"
+                    navItems={DEALER_NAV}
+                  >
+                    <WorkshopListPanel
+                      title="Cluster Workshops"
+                      detailBasePath="/dealer/workshops"
+                      registerPath="/dealer/register"
+                    />
+                  </DesktopPortalLayout>
                 </ProtectedRoute>
               }
             />
             <Route
-              path="/field/*"
+              path="/dealer/register"
               element={
-                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
-                  <RoleHomePage portalTitle="Field Representative Portal" />
+                <ProtectedRoute allowedRoles={[Role.DEALER]}>
+                  <DesktopPortalLayout
+                    portalTitle="Dealer Hub Portal"
+                    navItems={DEALER_NAV}
+                  >
+                    <WorkshopRegistrationForm returnBasePath="/dealer/workshops" />
+                  </DesktopPortalLayout>
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/dealer/workshops/:id"
+              element={
+                <ProtectedRoute allowedRoles={[Role.DEALER]}>
+                  <DesktopPortalLayout
+                    portalTitle="Dealer Hub Portal"
+                    navItems={DEALER_NAV}
+                  >
+                    <WorkshopDetailPage allowVerify allowAssess />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Field Representative Portal */}
+            <Route
+              path="/field"
+              element={
+                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
+                  <DesktopPortalLayout
+                    portalTitle="Field Representative Portal"
+                    navItems={FIELD_NAV}
+                  >
+                    <WorkshopListPanel
+                      title="Assigned Territory Workshops"
+                      detailBasePath="/field/workshops"
+                      registerPath="/field/register"
+                    />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/field/register"
+              element={
+                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
+                  <DesktopPortalLayout
+                    portalTitle="Field Representative Portal"
+                    navItems={FIELD_NAV}
+                  >
+                    <WorkshopRegistrationForm returnBasePath="/field/workshops" />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/field/workshops/:id"
+              element={
+                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
+                  <DesktopPortalLayout
+                    portalTitle="Field Representative Portal"
+                    navItems={FIELD_NAV}
+                  >
+                    <WorkshopDetailPage allowVerify allowAssess />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Regional Admin Portal */}
+            <Route
+              path="/regional"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <WorkshopListPanel
+                      title="Regional Workshop Enrolment Overview"
+                      detailBasePath="/regional/workshops"
+                    />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/regional/workshops/:id"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <WorkshopDetailPage />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Distributor & National Admin Shells */}
             <Route
               path="/distributor/*"
               element={
                 <ProtectedRoute allowedRoles={[Role.DISTRIBUTOR]}>
                   <RoleHomePage portalTitle="Distributor Logistics Portal" />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/regional/*"
-              element={
-                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
-                  <RoleHomePage portalTitle="Regional Admin Portal" />
                 </ProtectedRoute>
               }
             />

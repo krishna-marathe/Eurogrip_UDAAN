@@ -33,6 +33,37 @@ enum VerificationStatus {
   PENDING
   VERIFIED
   REJECTED
+  CORRECTION_REQUIRED
+}
+
+enum WorkshopCategory {
+  ROADSIDE_PUNCTURE_SHOP
+  INDEPENDENT_TWO_WHEELER_MECHANIC
+  TYRE_RETAILER_AND_FITTER
+  ESTABLISHED_MULTI_MECHANIC_WORKSHOP
+}
+
+enum LocationTier {
+  URBAN
+  SEMI_URBAN
+  RURAL
+}
+
+enum EquipmentCondition {
+  GOOD
+  WORN
+  MISSING
+  DAMAGED
+}
+
+enum AssessmentType {
+  BASELINE
+  FOLLOW_UP
+}
+
+enum AssessmentSource {
+  SELF_REPORTED
+  VERIFIED_FIELD
 }
 
 enum OutboxStatus {
@@ -103,20 +134,23 @@ model DealerHub {
 }
 
 model User {
-  id              String           @id @default(uuid()) @db.Uuid
-  username        String           @unique
+  id              String                 @id @default(uuid()) @db.Uuid
+  username        String                 @unique
   displayName     String
-  phoneNormalized String?          @unique
-  emailNormalized String?          @unique
+  phoneNormalized String?                @unique
+  emailNormalized String?                @unique
   passwordHash    String
-  language        String           @default("en")
-  isActive        Boolean          @default(true)
-  isDemoSeed      Boolean          @default(false)
-  createdAt       DateTime         @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @db.Timestamptz(6)
+  language        String                 @default("en")
+  isActive        Boolean                @default(true)
+  isDemoSeed      Boolean                @default(false)
+  createdAt       DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @db.Timestamptz(6)
   roleAssignments RoleAssignment[]
   sessions        Session[]
   workshopMembers WorkshopMember[]
+  verifications   WorkshopVerification[]
+  assessments     WorkshopAssessment[]
+  consents        Consent[]
   auditLogs       AuditLog[]
 }
 
@@ -135,41 +169,59 @@ model RoleAssignment {
 }
 
 model Session {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  tokenHash String   @unique
-  expiresAt DateTime @db.Timestamptz(6)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
   revokedAt DateTime? @db.Timestamptz(6)
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model Workshop {
-  id                 String             @id @default(uuid()) @db.Uuid
-  influenceId        String?            @unique
-  name               String
-  regionId           String             @db.Uuid
-  clusterId          String             @db.Uuid
-  dealerHubId        String?            @db.Uuid
-  stockingType       StockingType       @default(NON_STOCKING)
-  verificationStatus VerificationStatus @default(PENDING)
-  duplicateFlag      Boolean            @default(false)
-  city               String
-  addressLine        String
-  isDemoSeed         Boolean            @default(false)
-  createdAt          DateTime           @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime           @updatedAt @db.Timestamptz(6)
-  region             Region             @relation(fields: [regionId], references: [id])
-  cluster            Cluster            @relation(fields: [clusterId], references: [id])
-  dealerHub          DealerHub?         @relation(fields: [dealerHubId], references: [id])
-  members            WorkshopMember[]
-  growthPassport     GrowthPassport?
+  id                     String                 @id @default(uuid()) @db.Uuid
+  influenceId            String?                @unique
+  name                   String
+  normalizedName         String?
+  ownerName              String?
+  contactPhoneNormalized String?
+  regionId               String                 @db.Uuid
+  clusterId              String                 @db.Uuid
+  dealerHubId            String?                @db.Uuid
+  category               WorkshopCategory       @default(INDEPENDENT_TWO_WHEELER_MECHANIC)
+  stockingType           StockingType           @default(NON_STOCKING)
+  locationTier           LocationTier           @default(URBAN)
+  verificationStatus     VerificationStatus     @default(PENDING)
+  duplicateFlag          Boolean                @default(false)
+  duplicateReason        String?
+  servicesOffered        String[]               @default([])
+  workerCount            Int                    @default(1)
+  preferredLanguage      String                 @default("en")
+  city                   String
+  addressLine            String
+  latitude               Float?
+  longitude              Float?
+  onboardedById          String?                @db.Uuid
+  isDemoSeed             Boolean                @default(false)
+  createdAt              DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime               @updatedAt @db.Timestamptz(6)
+  region                 Region                 @relation(fields: [regionId], references: [id])
+  cluster                Cluster                @relation(fields: [clusterId], references: [id])
+  dealerHub              DealerHub?             @relation(fields: [dealerHubId], references: [id])
+  members                WorkshopMember[]
+  verifications          WorkshopVerification[]
+  growthPassport         GrowthPassport?
+  assessments            WorkshopAssessment[]
+  equipment              WorkshopEquipment[]
+  consents               Consent[]
 
   @@index([regionId])
   @@index([clusterId])
   @@index([dealerHubId])
+  @@index([contactPhoneNormalized])
+  @@index([normalizedName])
 }
 
 model WorkshopMember {
@@ -185,13 +237,92 @@ model WorkshopMember {
   @@index([userId])
 }
 
+model WorkshopVerification {
+  id         String             @id @default(uuid()) @db.Uuid
+  workshopId String             @db.Uuid
+  actorId    String             @db.Uuid
+  decision   VerificationStatus
+  reason     String?
+  notes      String?
+  checklist  Json?
+  createdAt  DateTime           @default(now()) @db.Timestamptz(6)
+  workshop   Workshop           @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  actor      User               @relation(fields: [actorId], references: [id])
+
+  @@index([workshopId, createdAt])
+}
+
 model GrowthPassport {
-  id         String   @id @default(uuid()) @db.Uuid
-  workshopId String   @unique @db.Uuid
-  tierLabel  String   @default("Partner")
-  issuedAt   DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
-  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(uuid()) @db.Uuid
+  workshopId          String   @unique @db.Uuid
+  tierLabel           String   @default("Partner")
+  participationStatus String   @default("ACTIVE_PARTNER")
+  issuedAt            DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+  workshop            Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+}
+
+model EquipmentItem {
+  id          String              @id @default(uuid()) @db.Uuid
+  code        String              @unique
+  name        String
+  category    String
+  description String?
+  isDemoSeed  Boolean             @default(false)
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  workshops   WorkshopEquipment[]
+}
+
+model WorkshopEquipment {
+  id              String             @id @default(uuid()) @db.Uuid
+  workshopId      String             @db.Uuid
+  equipmentItemId String             @db.Uuid
+  condition       EquipmentCondition @default(GOOD)
+  quantity        Int                @default(1)
+  isRequired      Boolean            @default(false)
+  notes           String?
+  source          AssessmentSource   @default(SELF_REPORTED)
+  recordedAt      DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
+  workshop        Workshop           @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  equipmentItem   EquipmentItem      @relation(fields: [equipmentItemId], references: [id])
+
+  @@unique([workshopId, equipmentItemId, isRequired])
+  @@index([workshopId])
+}
+
+model WorkshopAssessment {
+  id                   String           @id @default(uuid()) @db.Uuid
+  workshopId           String           @db.Uuid
+  assessorId           String           @db.Uuid
+  assessmentType       AssessmentType   @default(BASELINE)
+  source               AssessmentSource @default(VERIFIED_FIELD)
+  activitiesFrequency  Json
+  capabilities         String[]         @default([])
+  existingTools        Json
+  missingTools         Json
+  priorityRequirements String
+  expectedBenefit      String
+  observations         String?
+  assessedAt           DateTime         @default(now()) @db.Timestamptz(6)
+  workshop             Workshop         @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  assessor             User             @relation(fields: [assessorId], references: [id])
+
+  @@index([workshopId, assessedAt])
+}
+
+model Consent {
+  id          String   @id @default(uuid()) @db.Uuid
+  workshopId  String   @db.Uuid
+  actorId     String   @db.Uuid
+  consentType String
+  accepted    Boolean
+  version     String   @default("1.0")
+  acceptedAt  DateTime @default(now()) @db.Timestamptz(6)
+  workshop    Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  actor       User     @relation(fields: [actorId], references: [id])
+
+  @@index([workshopId])
 }
 
 model AuditLog {

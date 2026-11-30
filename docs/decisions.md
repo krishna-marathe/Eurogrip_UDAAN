@@ -4,3 +4,5 @@
 2. **React 18.3.1**: Selected React 18.3.1 for `@udaan/web` to ensure clean peer-dependency compatibility with Recharts, React Testing Library, and Tailwind/UI primitives.
 3. **HttpOnly Cookie Sessions**: Demo authentication issues `HttpOnly`, `SameSite=Lax` signed JWT cookies backed by a PostgreSQL `Session` table (`tokenHash` stored at rest) rather than `localStorage` tokens, and refuses to start if `DEMO_AUTH_ENABLED=true` in `NODE_ENV=production`.
 4. **Scoped Authorization in Backend**: `ScopeService` enforces role + territory (`REGION`, `CLUSTER`, `DEALER_HUB`, `WORKSHOP`) + workshop membership directly in Prisma queries.
+5. **Origin/Referer CSRF Validation**: `OriginCsrfMiddleware` validates `Origin` and `Referer` headers against `CORS_ORIGIN` on all state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) for cookie-authenticated endpoints.
+6. **ESLint vs TypeScript Checks**: `npm run lint` runs ESLint (`eslint.config.mjs`), while `npm run typecheck` runs `tsc --noEmit` across all workspaces.

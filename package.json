@@ -15,11 +15,18 @@
     "dev:api": "npm run dev --workspace=@udaan/api",
     "dev:web": "npm run dev --workspace=@udaan/web",
     "build": "npm run build --workspace=@udaan/shared && npm run build --workspace=@udaan/api && npm run build --workspace=@udaan/web",
-    "lint": "npm run lint --workspace=@udaan/shared && npm run lint --workspace=@udaan/api && npm run lint --workspace=@udaan/web",
+    "lint": "eslint .",
     "typecheck": "npm run typecheck --workspace=@udaan/shared && npm run typecheck --workspace=@udaan/api && npm run typecheck --workspace=@udaan/web",
     "test": "npm run test --workspace=@udaan/shared && npm run test --workspace=@udaan/api && npm run test --workspace=@udaan/web",
+    "test:e2e:browser": "playwright test",
     "db:migrate": "npm run db:migrate --workspace=@udaan/api",
     "db:seed": "npm run db:seed --workspace=@udaan/api",
     "db:reset:demo": "npm run db:reset:demo --workspace=@udaan/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^10.16.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

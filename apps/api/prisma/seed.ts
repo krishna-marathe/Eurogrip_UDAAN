@@ -1,16 +1,76 @@
 import 'dotenv/config';
 import {
+  AssessmentSource,
+  EquipmentCondition,
+  LocationTier,
   PrismaClient,
   Role,
   ScopeType,
   StockingType,
   VerificationStatus,
+  WorkshopCategory,
 } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 const DEMO_PASSWORD = process.env.DEMO_SEED_PASSWORD || 'UdaanDemo!2026';
+
+const DEMO_EQUIPMENT = [
+  {
+    code: 'EQ-PRESSURE-GAUGE',
+    name: 'Air Pressure Gauge',
+    category: 'Measurement',
+    description: 'Two-wheeler tyre pressure gauge (PSI/bar)',
+  },
+  {
+    code: 'EQ-PUNCTURE-KIT',
+    name: 'Tubeless Puncture Repair Kit',
+    category: 'Repair',
+    description: 'Reamer, plugger, and repair strips',
+  },
+  {
+    code: 'EQ-TYRE-LEVER',
+    name: 'Tyre Lever Set (Pair)',
+    category: 'Mounting',
+    description: 'Forged steel two-wheeler tyre levers',
+  },
+  {
+    code: 'EQ-TREAD-GAUGE',
+    name: 'Tread Depth Gauge',
+    category: 'Measurement',
+    description: 'Manual tread depth indicator (mm)',
+  },
+  {
+    code: 'EQ-VALVE-TOOL',
+    name: 'Valve Core & Stem Tool',
+    category: 'Repair',
+    description: 'Valve core remover and stem puller',
+  },
+  {
+    code: 'EQ-BEAD-SEATER',
+    name: 'Bead Seater / Rim Protector',
+    category: 'Mounting',
+    description: 'Rim protection sleeves for tubeless mounting',
+  },
+];
+
+async function ensureEquipmentCatalog() {
+  for (const item of DEMO_EQUIPMENT) {
+    await prisma.equipmentItem.upsert({
+      where: { code: item.code },
+      update: {
+        name: item.name,
+        category: item.category,
+        description: item.description,
+      },
+      create: {
+        ...item,
+        isDemoSeed: true,
+      },
+    });
+  }
+}
 
 async function main() {
   if (process.env.NODE_ENV === 'production') {
@@ -19,6 +79,10 @@ async function main() {
 
   const isReset = process.argv.includes('--reset');
   if (isReset) {
+    await prisma.workshopAssessment.deleteMany({});
+    await prisma.workshopEquipment.deleteMany({});
+    await prisma.workshopVerification.deleteMany({});
+    await prisma.consent.deleteMany({});
     await prisma.auditLog.deleteMany({});
     await prisma.outboxEvent.deleteMany({});
     await prisma.idempotencyRecord.deleteMany({});
@@ -26,6 +90,7 @@ async function main() {
     await prisma.growthPassport.deleteMany({});
     await prisma.workshopMember.deleteMany({});
     await prisma.workshop.deleteMany({});
+    await prisma.equipmentItem.deleteMany({});
     await prisma.roleAssignment.deleteMany({});
     await prisma.user.deleteMany({});
     await prisma.dealerHub.deleteMany({});
@@ -34,11 +99,15 @@ async function main() {
     await prisma.region.deleteMany({});
   }
 
+  await ensureEquipmentCatalog();
+
   const existingNational = await prisma.user.findUnique({
     where: { username: 'admin_national' },
   });
   if (existingNational && !isReset) {
-    console.log('Demo seed already present. Pass --reset to re-seed.');
+    console.log(
+      'Demo seed already present (equipment catalog synced). Pass --reset to re-seed.',
+    );
     return;
   }
 
@@ -154,7 +223,7 @@ async function main() {
     'National Program Lead (Demo)',
     Role.NATIONAL_ADMIN,
     ScopeType.NATIONAL,
-    mh.id, // ScopeId unused for NATIONAL, using deterministic UUID
+    mh.id,
   );
   await createUser(
     'admin_mh',
@@ -177,7 +246,7 @@ async function main() {
     ScopeType.REGION,
     mh.id,
   );
-  await createUser(
+  const dealerPune = await createUser(
     'dealer_pune',
     'Pune Hub Dealer (Demo)',
     Role.DEALER,
@@ -203,6 +272,7 @@ async function main() {
     data: {
       username: 'mech_pune_ns',
       displayName: 'Ramesh Puncture & Service (Demo)',
+      phoneNormalized: '9820000001',
       passwordHash,
       language: 'mr',
       isDemoSeed: true,
@@ -213,10 +283,18 @@ async function main() {
     data: {
       username: 'mech_pune_s',
       displayName: 'Kothrud Moto Garage (Demo)',
+      phoneNormalized: '9820000002',
       passwordHash,
       language: 'hi',
       isDemoSeed: true,
     },
+  });
+
+  const gaugeItem = await prisma.equipmentItem.findUniqueOrThrow({
+    where: { code: 'EQ-PRESSURE-GAUGE' },
+  });
+  const leverItem = await prisma.equipmentItem.findUniqueOrThrow({
+    where: { code: 'EQ-TYRE-LEVER' },
   });
 
   // Workshops
@@ -224,19 +302,62 @@ async function main() {
     data: {
       influenceId: 'UDN-MH-PNQ-0001',
       name: 'Ramesh Puncture & Repair (Demo)',
+      normalizedName: 'ramesh puncture & repair (demo)',
+      ownerName: 'Ramesh Shinde (Demo)',
+      contactPhoneNormalized: '9820000001',
       regionId: mh.id,
       clusterId: pune.id,
       dealerHubId: puneHub.id,
+      category: WorkshopCategory.ROADSIDE_PUNCTURE_SHOP,
       stockingType: StockingType.NON_STOCKING,
+      locationTier: LocationTier.URBAN,
       verificationStatus: VerificationStatus.VERIFIED,
+      servicesOffered: ['Puncture Repair', 'Air Fill', 'Tube Replacement'],
+      workerCount: 2,
+      preferredLanguage: 'mr',
       city: 'Pune',
       addressLine: 'Demo Lane 1, Shivajinagar, Pune',
+      latitude: 18.5308,
+      longitude: 73.8475,
+      onboardedById: dealerPune.id,
       isDemoSeed: true,
       members: {
         create: { userId: mechNonStock.id, isPrimary: true },
       },
       growthPassport: {
-        create: { tierLabel: 'Partner' },
+        create: { tierLabel: 'Partner', participationStatus: 'ACTIVE_PARTNER' },
+      },
+      verifications: {
+        create: {
+          actorId: dealerPune.id,
+          decision: VerificationStatus.VERIFIED,
+          notes: 'Seeded demo verification',
+        },
+      },
+      consents: {
+        create: {
+          actorId: dealerPune.id,
+          consentType: 'PROGRAM_PARTICIPATION',
+          accepted: true,
+        },
+      },
+      equipment: {
+        create: [
+          {
+            equipmentItemId: gaugeItem.id,
+            condition: EquipmentCondition.WORN,
+            quantity: 1,
+            isRequired: false,
+            source: AssessmentSource.VERIFIED_FIELD,
+          },
+          {
+            equipmentItemId: leverItem.id,
+            condition: EquipmentCondition.MISSING,
+            quantity: 1,
+            isRequired: true,
+            source: AssessmentSource.VERIFIED_FIELD,
+          },
+        ],
       },
     },
   });
@@ -245,19 +366,30 @@ async function main() {
     data: {
       influenceId: 'UDN-MH-PNQ-0002',
       name: 'Kothrud Moto Care (Demo)',
+      normalizedName: 'kothrud moto care (demo)',
+      ownerName: 'Suresh Kulkarni (Demo)',
+      contactPhoneNormalized: '9820000002',
       regionId: mh.id,
       clusterId: pune.id,
       dealerHubId: puneHub.id,
+      category: WorkshopCategory.TYRE_RETAILER_AND_FITTER,
       stockingType: StockingType.STOCKING,
+      locationTier: LocationTier.URBAN,
       verificationStatus: VerificationStatus.VERIFIED,
+      servicesOffered: ['Tyre Fitment', 'General Service', 'Puncture Repair'],
+      workerCount: 4,
+      preferredLanguage: 'hi',
       city: 'Pune',
       addressLine: 'Demo Road 4, Kothrud, Pune',
+      latitude: 18.5074,
+      longitude: 73.8077,
+      onboardedById: dealerPune.id,
       isDemoSeed: true,
       members: {
         create: { userId: mechStock.id, isPrimary: true },
       },
       growthPassport: {
-        create: { tierLabel: 'Partner' },
+        create: { tierLabel: 'Partner', participationStatus: 'ACTIVE_PARTNER' },
       },
     },
   });
@@ -267,13 +399,23 @@ async function main() {
     data: {
       influenceId: 'UDN-KA-BLR-0001',
       name: 'Indiranagar Two-Wheeler Bay (Demo)',
+      normalizedName: 'indiranagar two-wheeler bay (demo)',
+      ownerName: 'Karthik Rao (Demo)',
+      contactPhoneNormalized: '9845000001',
       regionId: ka.id,
       clusterId: blr.id,
       dealerHubId: blrHub.id,
+      category: WorkshopCategory.INDEPENDENT_TWO_WHEELER_MECHANIC,
       stockingType: StockingType.NON_STOCKING,
+      locationTier: LocationTier.URBAN,
       verificationStatus: VerificationStatus.VERIFIED,
+      servicesOffered: ['General Service', 'Tyre Replacement'],
+      workerCount: 3,
+      preferredLanguage: 'en',
       city: 'Bengaluru',
       addressLine: 'Demo 100ft Road, Bengaluru',
+      latitude: 12.9784,
+      longitude: 77.6408,
       isDemoSeed: true,
     },
   });
@@ -296,7 +438,7 @@ async function main() {
   });
 
   console.log(
-    `Seeded Eurogrip Udaan synthetic demo data (MH Dist: ${mhDist.code}, 3 workshops, 9 demo accounts).`,
+    `Seeded Eurogrip Udaan synthetic demo data (MH Dist: ${mhDist.code}, 3 workshops, 9 demo accounts, 6 equipment items).`,
   );
 }
 
