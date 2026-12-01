@@ -32,6 +32,7 @@ import { DealerFulfilmentPortal } from './features/procurement/DealerFulfilmentP
 import { PublicReferralPage } from './features/public/PublicReferralPage';
 import { DealerAdvocacyPortal } from './features/advocacy/DealerAdvocacyPortal';
 import { AdminAdvocacyPortal } from './features/advocacy/AdminAdvocacyPortal';
+import { IntelligenceDashboard } from './features/intelligence/IntelligenceDashboard';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -104,11 +105,13 @@ const REGIONAL_NAV = [
   { to: '/regional/procurement', label: 'Procurement & POs' },
   { to: '/regional/budgets', label: 'Budgets & Ledger' },
   { to: '/regional/advocacy', label: 'Purchase Verification' },
+  { to: '/regional/intelligence', label: 'Intelligence Center' },
 ];
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'National Overview' },
   { to: '/admin/advocacy', label: 'Advocacy & Purchases' },
+  { to: '/admin/intelligence', label: 'Intelligence Center' },
 ];
 
 export function App() {
@@ -408,6 +411,19 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/regional/intelligence"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <IntelligenceDashboard />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Distributor & National Admin Shells */}
             <Route
@@ -432,6 +448,19 @@ export function App() {
                     navItems={ADMIN_NAV}
                   >
                     <AdminAdvocacyPortal />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/intelligence"
+              element={
+                <ProtectedRoute allowedRoles={[Role.NATIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="National Admin Portal"
+                    navItems={ADMIN_NAV}
+                  >
+                    <IntelligenceDashboard />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }

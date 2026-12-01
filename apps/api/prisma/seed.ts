@@ -3,9 +3,13 @@ import {
   AssessmentSource,
   AvailabilityStatus,
   BudgetLedgerEventType,
+  CohortGroupType,
+  DataClassification,
   EquipmentCondition,
+  FraudCaseStatus,
   LocationTier,
   PrismaClient,
+  RiskFlagSeverity,
   Role,
   ScopeType,
   StockingType,
@@ -14,6 +18,7 @@ import {
   VerificationStatus,
   WorkshopCategory,
 } from '@prisma/client';
+import { calculateFinancialScenario } from '@udaan/shared';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -411,6 +416,183 @@ async function ensurePhase3DemoData() {
       },
     });
   }
+
+  // Phase 6: National GTM Year 3 State Targets (25,000 workshops across 12 states, 500 hubs)
+  const y3Targets = [
+    { stateCode: 'UP', stateName: 'Uttar Pradesh', targetWorkshops: 4000, targetDealerHubs: 80 },
+    { stateCode: 'MH', stateName: 'Maharashtra', targetWorkshops: 3500, targetDealerHubs: 70 },
+    { stateCode: 'TN', stateName: 'Tamil Nadu', targetWorkshops: 3000, targetDealerHubs: 60 },
+    { stateCode: 'GJ', stateName: 'Gujarat', targetWorkshops: 2200, targetDealerHubs: 44 },
+    { stateCode: 'KA', stateName: 'Karnataka', targetWorkshops: 2200, targetDealerHubs: 44 },
+    { stateCode: 'RJ', stateName: 'Rajasthan', targetWorkshops: 1800, targetDealerHubs: 36 },
+    { stateCode: 'MP', stateName: 'Madhya Pradesh', targetWorkshops: 1600, targetDealerHubs: 32 },
+    { stateCode: 'BR', stateName: 'Bihar', targetWorkshops: 1600, targetDealerHubs: 32 },
+    { stateCode: 'WB', stateName: 'West Bengal', targetWorkshops: 1500, targetDealerHubs: 30 },
+    { stateCode: 'OR', stateName: 'Odisha', targetWorkshops: 1200, targetDealerHubs: 24 },
+    { stateCode: 'TS', stateName: 'Telangana', targetWorkshops: 1200, targetDealerHubs: 24 },
+    { stateCode: 'AP', stateName: 'Andhra Pradesh', targetWorkshops: 1200, targetDealerHubs: 24 },
+  ];
+  for (const t of y3Targets) {
+    await prisma.programTarget.upsert({
+      where: {
+        fiscalYear_stateCode: { fiscalYear: 'FY2028-29-Y3', stateCode: t.stateCode },
+      },
+      update: {},
+      create: {
+        fiscalYear: 'FY2028-29-Y3',
+        stateCode: t.stateCode,
+        stateName: t.stateName,
+        targetWorkshops: t.targetWorkshops,
+        targetDealerHubs: t.targetDealerHubs,
+        plannedCostPaise: BigInt(t.targetWorkshops) * BigInt(122000),
+        classification: DataClassification.PLANNING_TARGET,
+        notes: 'Proposed Year 3 national GTM planning target (not operational enrolment)',
+      },
+    });
+  }
+
+  // Phase 6: Synthetic Pilot Cohort (120 workshops, 12 clusters, ₹2.60 lakh)
+  const existingPilot = await prisma.programCohort.findUnique({
+    where: { code: 'PILOT-MH-2026-DEMO' },
+  });
+  if (!existingPilot) {
+    const pilot = await prisma.programCohort.create({
+      data: {
+        code: 'PILOT-MH-2026-DEMO',
+        name: 'Maharashtra 12-Cluster Pilot Evaluation (Synthetic Demo)',
+        objective: 'Evaluate 6-month retention, tool utilization, and recommendation uplift vs comparison clusters',
+        observationMonths: 6,
+        indicativeBudgetPaise: 26000000, // ₹2.60 lakh
+        classification: DataClassification.SYNTHETIC_DEMO,
+        isDemoSeed: true,
+      },
+    });
+
+    for (let i = 1; i <= 6; i++) {
+      await prisma.cohortClusterAssignment.createMany({
+        data: [
+          {
+            cohortId: pilot.id,
+            clusterCode: `INT-C${i}`,
+            clusterName: `Intervention Cluster ${i} (Demo)`,
+            groupType: CohortGroupType.INTERVENTION,
+          },
+          {
+            cohortId: pilot.id,
+            clusterCode: `CMP-C${i}`,
+            clusterName: `Comparison Cluster ${i} (Demo)`,
+            groupType: CohortGroupType.COMPARISON,
+          },
+        ],
+      });
+    }
+
+    await prisma.pilotObservation.createMany({
+      data: [
+        {
+          cohortId: pilot.id,
+          groupType: CohortGroupType.INTERVENTION,
+          periodType: 'BEFORE',
+          workshopCount: 60,
+          exposureMonths: 6,
+          tyresSold: 200,
+          recommendationOpportunities: 400,
+          eurogripRecommendations: 60, // 15%
+          source: 'SYNTHETIC_DEMO_BASELINE',
+          classification: DataClassification.SYNTHETIC_DEMO,
+        },
+        {
+          cohortId: pilot.id,
+          groupType: CohortGroupType.INTERVENTION,
+          periodType: 'AFTER',
+          workshopCount: 60,
+          exposureMonths: 6,
+          tyresSold: 320,
+          recommendationOpportunities: 400,
+          eurogripRecommendations: 120, // 30%
+          source: 'SYNTHETIC_DEMO_FOLLOWUP',
+          classification: DataClassification.SYNTHETIC_DEMO,
+        },
+        {
+          cohortId: pilot.id,
+          groupType: CohortGroupType.COMPARISON,
+          periodType: 'BEFORE',
+          workshopCount: 60,
+          exposureMonths: 6,
+          tyresSold: 200,
+          recommendationOpportunities: 400,
+          eurogripRecommendations: 60, // 15%
+          source: 'SYNTHETIC_DEMO_BASELINE',
+          classification: DataClassification.SYNTHETIC_DEMO,
+        },
+        {
+          cohortId: pilot.id,
+          groupType: CohortGroupType.COMPARISON,
+          periodType: 'AFTER',
+          workshopCount: 60,
+          exposureMonths: 6,
+          tyresSold: 240,
+          recommendationOpportunities: 400,
+          eurogripRecommendations: 80, // 20%
+          source: 'SYNTHETIC_DEMO_FOLLOWUP',
+          classification: DataClassification.SYNTHETIC_DEMO,
+        },
+      ],
+    });
+  }
+
+  // Phase 6: Default Mature 10,000-Workshop Financial Scenario
+  const existingScenario = await prisma.financialScenario.findFirst({
+    where: { name: '10,000-Workshop Base Feasibility (Demo)' },
+  });
+  if (!existingScenario) {
+    const baseInputs = {
+      enrolledWorkshops: 10000,
+      activeParticipationRate: 0.7,
+      incrementalTyresPerActive: 10,
+      exposureFactor: 1.0,
+      realizationPerTyrePaise: 100000,
+      contributionPerTyrePaise: 20000,
+      variableCostPerEnrolledPaise: 125000,
+      fixedCostPaise: 150000000,
+    };
+    const baseOutputs = calculateFinancialScenario(baseInputs);
+    await prisma.financialScenario.create({
+      data: {
+        name: '10,000-Workshop Base Feasibility (Demo)',
+        description: 'Research-based break-even scenario (not a confirmed Eurogrip disclosure)',
+        isDemoSeed: true,
+        versions: {
+          create: {
+            version: 1,
+            inputs: baseInputs,
+            outputs: baseOutputs as unknown as object,
+            classification: DataClassification.SCENARIO_PROJECTION,
+          },
+        },
+      },
+    });
+  }
+
+  // Phase 6: Sample Open Fraud Review Case in MH
+  const mhRegion = await prisma.region.findUnique({ where: { code: 'MH' } });
+  const ws1 = await prisma.workshop.findUnique({ where: { influenceId: 'UDN-MH-PNQ-0001' } });
+  if (mhRegion && ws1) {
+    await prisma.fraudReviewCase.upsert({
+      where: { caseNumber: 'FRD-DEMO-MH-001' },
+      update: {},
+      create: {
+        caseNumber: 'FRD-DEMO-MH-001',
+        regionId: mhRegion.id,
+        workshopId: ws1.id,
+        ruleId: 'RULE_HIGH_REFERRAL_VELOCITY',
+        ruleVersion: 'RULE-v1.0',
+        severity: RiskFlagSeverity.LOW,
+        summary: 'Sample synthetic review indicator for Fraud Control Center demo (not a confirmed violation).',
+        status: FraudCaseStatus.OPEN,
+      },
+    });
+  }
 }
 
 async function main() {
@@ -427,6 +609,16 @@ async function main() {
         'SAFETY GUARD: --reset on non-test database requires ALLOW_DEMO_RESET=true',
       );
     }
+    await prisma.reportExportAudit.deleteMany({});
+    await prisma.fraudReviewDecision.deleteMany({});
+    await prisma.fraudReviewCase.deleteMany({});
+    await prisma.programCostObservation.deleteMany({});
+    await prisma.financialScenarioVersion.deleteMany({});
+    await prisma.financialScenario.deleteMany({});
+    await prisma.pilotObservation.deleteMany({});
+    await prisma.cohortClusterAssignment.deleteMany({});
+    await prisma.programCohort.deleteMany({});
+    await prisma.programTarget.deleteMany({});
     await prisma.purchaseReversal.deleteMany({});
     await prisma.purchaseRiskFlag.deleteMany({});
     await prisma.advocacyEvent.deleteMany({});

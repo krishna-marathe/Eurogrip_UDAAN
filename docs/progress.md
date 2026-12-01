@@ -37,4 +37,16 @@
 - Public dealer proximity uses straight-line Haversine distance on seeded demo coordinates, not live road-routing or live tyre ERP stock.
 
 ### Remaining Work
-- **Phase 6 — Analytics, Impact Measurement & Fraud Prevention** (awaiting user approval).
+- **Phase 7 — Hardening, Accessibility & Final Polish** (awaiting user review & approval).
+
+## Phase 6 — National Analytics, Impact Measurement, Financial Intelligence & Fraud Prevention (Complete)
+- **Shared Analytics & Financial Engines (`packages/shared/src/analytics/`)**: Implemented `calculateDiDImpact`, `calculateFinancialScenario`, `calculateBudgetAffordability`, and `calculateThreeYearRollout` with explicit `DataClassification` & `FraudCaseStatus` enums.
+- **Database Schema & Seed (`apps/api/prisma/`)**: Applied migration `20261201053231_phase6_analytics_impact_fraud` adding `ProgramTarget`, `ProgramCohort`, `CohortClusterAssignment`, `PilotObservation`, `FinancialScenario`, `FinancialScenarioVersion`, `ProgramCostObservation`, `FraudReviewCase`, `FraudReviewDecision`, and `ReportExportAudit`; seeded 12-state Year 3 targets, `PILOT-MH-2026-DEMO`, default 10k scenario, and `FRD-DEMO-MH-001`.
+- **Backend Intelligence Module (`apps/api/src/intelligence/`)**: Implemented `IntelligenceController` & `IntelligenceService` with `AuthGuard`, `RolesGuard`, `ScopeService`, DiD evaluation, financial scenario simulation/versioning, 5 expansion readiness gates, independent fraud case review, and CSV export with formula-injection sanitization + `ReportExportAudit`.
+- **Frontend Intelligence Center (`apps/web/src/features/intelligence/`)**: Built Recharts-powered `IntelligenceDashboard`, `PilotImpactView`, `FinancialSimulatorView`, and `NationalGtmAndFraudView` wired into `/regional/intelligence` and `/admin/intelligence` with explicit data classification badges.
+- **Verification**:
+  - `npm run lint`, `npm run typecheck`, `npm run build` passed across all 3 workspaces.
+  - `npm run test`: Passed — `@udaan/shared` (10/10 Vitest), `@udaan/api` (1/1 Jest), `@udaan/web` (1/1 Vitest).
+  - `npm run test:e2e --workspace=@udaan/api` (`--runInBand` against `udaan_test`): Passed — 5/5 suites (8/8 tests).
+  - `npm run test:e2e:browser`: Passed — 5/5 Playwright Chromium E2E suites (`phase2.spec.ts` through `phase6.spec.ts`).
+- **Documentation**: Added [analytics-metrics.md](file:///c:/Users/marat/Downloads/3%20rd%20Year/EUROGRIP%20UDAAN/docs/analytics-metrics.md), [impact-measurement.md](file:///c:/Users/marat/Downloads/3%20rd%20Year/EUROGRIP%20UDAAN/docs/impact-measurement.md), [financial-model.md](file:///c:/Users/marat/Downloads/3%20rd%20Year/EUROGRIP%20UDAAN/docs/financial-model.md), and [fraud-rules.md](file:///c:/Users/marat/Downloads/3%20rd%20Year/EUROGRIP%20UDAAN/docs/fraud-rules.md).

@@ -5,6 +5,7 @@ import { BenefitsModule } from './benefits/benefits.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { OriginCsrfMiddleware } from './common/middleware/origin-csrf.middleware';
 import { HealthController } from './health/health.controller';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 import { LogisticsModule } from './logistics/logistics.module';
 import { PassportModule } from './passport/passport.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -22,6 +23,7 @@ import { WorkshopsModule } from './workshops/workshops.module';
     ProcurementModule,
     LogisticsModule,
     AdvocacyModule,
+    IntelligenceModule,
   ],
   controllers: [HealthController],
 })

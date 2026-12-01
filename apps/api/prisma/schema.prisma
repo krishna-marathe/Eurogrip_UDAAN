@@ -225,6 +225,28 @@ enum RiskFlagSeverity {
   HIGH
 }
 
+enum DataClassification {
+  OPERATIONAL_DB
+  SYNTHETIC_DEMO
+  IMPORTED_PILOT
+  ESTIMATED_IMPACT
+  PLANNING_TARGET
+  SCENARIO_PROJECTION
+}
+
+enum CohortGroupType {
+  INTERVENTION
+  COMPARISON
+}
+
+enum FraudCaseStatus {
+  OPEN
+  UNDER_REVIEW
+  EVIDENCE_REQUIRED
+  RESOLVED
+  DISMISSED
+}
+
 enum SupportCapTier {
   ESSENTIAL
   GROWTH
@@ -1171,4 +1193,144 @@ model PurchaseReversal {
   unitsReversed Int
   reversedAt    DateTime     @default(now()) @db.Timestamptz(6)
   purchase      TyrePurchase @relation(fields: [purchaseId], references: [id])
+}
+
+model ProgramTarget {
+  id               String             @id @default(uuid()) @db.Uuid
+  fiscalYear       String
+  stateCode        String
+  stateName        String
+  targetWorkshops  Int
+  targetDealerHubs Int
+  plannedCostPaise BigInt
+  classification   DataClassification @default(PLANNING_TARGET)
+  notes            String?
+  createdAt        DateTime           @default(now()) @db.Timestamptz(6)
+
+  @@unique([fiscalYear, stateCode])
+}
+
+model ProgramCohort {
+  id                    String                    @id @default(uuid()) @db.Uuid
+  code                  String                    @unique
+  name                  String
+  objective             String
+  observationMonths     Int                       @default(6)
+  indicativeBudgetPaise Int
+  classification        DataClassification        @default(SYNTHETIC_DEMO)
+  isDemoSeed            Boolean                   @default(false)
+  createdAt             DateTime                  @default(now()) @db.Timestamptz(6)
+  clusters              CohortClusterAssignment[]
+  observations          PilotObservation[]
+}
+
+model CohortClusterAssignment {
+  id          String          @id @default(uuid()) @db.Uuid
+  cohortId    String          @db.Uuid
+  clusterCode String
+  clusterName String
+  groupType   CohortGroupType
+  assignedAt  DateTime        @default(now()) @db.Timestamptz(6)
+  cohort      ProgramCohort   @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+
+  @@unique([cohortId, clusterCode])
+}
+
+model PilotObservation {
+  id                        String             @id @default(uuid()) @db.Uuid
+  cohortId                  String             @db.Uuid
+  groupType                 CohortGroupType
+  periodType                String
+  workshopCount             Int
+  exposureMonths            Float
+  tyresSold                 Int
+  recommendationOpportunities Int              @default(0)
+  eurogripRecommendations   Int                @default(0)
+  source                    String
+  classification            DataClassification @default(SYNTHETIC_DEMO)
+  recordedById              String?            @db.Uuid
+  recordedAt                DateTime           @default(now()) @db.Timestamptz(6)
+  cohort                    ProgramCohort      @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+
+  @@index([cohortId, groupType, periodType])
+}
+
+model FinancialScenario {
+  id          String                     @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  createdById String?                    @db.Uuid
+  isDemoSeed  Boolean                    @default(false)
+  createdAt   DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime                   @updatedAt @db.Timestamptz(6)
+  versions    FinancialScenarioVersion[]
+}
+
+model FinancialScenarioVersion {
+  id             String             @id @default(uuid()) @db.Uuid
+  scenarioId     String             @db.Uuid
+  version        Int
+  inputs         Json
+  outputs        Json
+  classification DataClassification @default(SCENARIO_PROJECTION)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(6)
+  scenario       FinancialScenario  @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@unique([scenarioId, version])
+}
+
+model ProgramCostObservation {
+  id           String   @id @default(uuid()) @db.Uuid
+  regionId     String?  @db.Uuid
+  fiscalYear   String
+  costCategory String
+  amountPaise  Int
+  sourceRef    String
+  notes        String?
+  recordedById String   @db.Uuid
+  recordedAt   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model FraudReviewCase {
+  id                 String                @id @default(uuid()) @db.Uuid
+  caseNumber         String                @unique
+  regionId           String                @db.Uuid
+  workshopId         String?               @db.Uuid
+  purchaseId         String?               @db.Uuid
+  riskFlagId         String?               @db.Uuid
+  ruleId             String
+  ruleVersion        String                @default("RULE-v1.0")
+  severity           RiskFlagSeverity
+  summary            String
+  status             FraudCaseStatus       @default(OPEN)
+  assignedReviewerId String?               @db.Uuid
+  subjectActorId     String?               @db.Uuid
+  createdAt          DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime              @updatedAt @db.Timestamptz(6)
+  decisions          FraudReviewDecision[]
+
+  @@index([regionId, status])
+  @@index([status, severity])
+}
+
+model FraudReviewDecision {
+  id         String          @id @default(uuid()) @db.Uuid
+  caseId     String          @db.Uuid
+  reviewerId String          @db.Uuid
+  decision   FraudCaseStatus
+  notes      String
+  createdAt  DateTime        @default(now()) @db.Timestamptz(6)
+  fraudCase  FraudReviewCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+}
+
+model ReportExportAudit {
+  id             String             @id @default(uuid()) @db.Uuid
+  actorId        String             @db.Uuid
+  reportType     String
+  filters        Json
+  rowCount       Int
+  classification DataClassification
+  exportedAt     DateTime           @default(now()) @db.Timestamptz(6)
 }
