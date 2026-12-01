@@ -535,6 +535,87 @@ export class IntelligenceService {
     };
   }
 
+  async getEngagementAnalytics(
+    actor: AuthenticatedActor,
+    filters: AnalyticsFilterDto,
+  ) {
+    const wsWhere = this.buildWorkshopWhere(actor, filters);
+    const [
+      learningProgress,
+      quizAttempts,
+      practicalAssessments,
+      recognitionAwards,
+      tyreHealthChecks,
+      supportTickets,
+    ] = await Promise.all([
+      this.prisma.learningProgress.findMany({
+        where: { workshop: wsWhere },
+        select: { userId: true, workshopId: true, isCompleted: true },
+      }),
+      this.prisma.assessmentAttempt.findMany({
+        where: { workshop: wsWhere },
+        select: { passed: true },
+      }),
+      this.prisma.practicalSkillAssessment.findMany({
+        where: { workshop: wsWhere },
+        select: { outcome: true },
+      }),
+      this.prisma.recognitionAward.findMany({
+        where: { workshop: wsWhere, status: 'ACTIVE' },
+        select: { level: true },
+      }),
+      this.prisma.tyreHealthCheck.findMany({
+        where: { workshop: wsWhere },
+        select: { workshopId: true, outcome: true },
+      }),
+      this.prisma.supportTicket.findMany({
+        where: { workshop: wsWhere },
+        select: { status: true },
+      }),
+    ]);
+
+    const distinctLearningWorkshops = new Set(
+      learningProgress.map((p) => p.workshopId),
+    ).size;
+    const distinctTyreHealthWorkshops = new Set(
+      tyreHealthChecks.map((t) => t.workshopId),
+    ).size;
+
+    return {
+      dataClassification: DataClassification.OPERATIONAL_DB,
+      disclaimer:
+        'Learning completion, tyre-health observations, and recognition are NOT counted as verified tyre sales.',
+      learning: {
+        participatingWorkshops: distinctLearningWorkshops,
+        completedModules: learningProgress.filter((p) => p.isCompleted).length,
+        quizAttempts: quizAttempts.length,
+        quizPassCount: quizAttempts.filter((q) => q.passed).length,
+        practicalAssessments: practicalAssessments.length,
+        practicalCompetentCount: practicalAssessments.filter(
+          (a) => a.outcome === 'COMPETENT',
+        ).length,
+      },
+      recognitionDistribution: {
+        partner: recognitionAwards.filter((a) => a.level === 'PARTNER').length,
+        skilled: recognitionAwards.filter((a) => a.level === 'SKILLED').length,
+        expert: recognitionAwards.filter((a) => a.level === 'EXPERT').length,
+      },
+      tyreHealth: {
+        totalObservations: tyreHealthChecks.length,
+        distinctWorkshops: distinctTyreHealthWorkshops,
+      },
+      supportTickets: {
+        total: supportTickets.length,
+        open: supportTickets.filter((t) => t.status === 'OPEN').length,
+        inProgress: supportTickets.filter((t) => t.status === 'IN_PROGRESS')
+          .length,
+        resolvedOrClosed: supportTickets.filter(
+          (t) => t.status === 'RESOLVED' || t.status === 'CLOSED',
+        ).length,
+      },
+    };
+  }
+
   // Pilots & Difference-in-Differences
   async listPilots() {
     const pilots = await this.prisma.programCohort.findMany({

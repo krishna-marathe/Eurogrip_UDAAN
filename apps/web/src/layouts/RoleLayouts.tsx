@@ -2,15 +2,17 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
-  HelpCircle,
   Home,
   LogOut,
   QrCode,
+  User,
   Wrench,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../app/AuthContext';
 import { DemoBanner } from '../components/StateViews';
+import { NotificationBell } from '../components/ui/NotificationBell';
+import { OfflineStatusBanner } from '../components/ui/OfflineStatusBanner';
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
@@ -67,10 +69,10 @@ export function MobileMechanicLayout({
 
   const navItems = [
     { to: '/m', label: t('nav.home'), icon: Home },
-    { to: '/m/passport', label: t('nav.passport'), icon: Award },
-    { to: '/m/tools', label: t('nav.tools'), icon: Wrench },
+    { to: '/m/tools', label: t('nav.support'), icon: Wrench },
     { to: '/m/refer', label: t('nav.refer'), icon: QrCode },
-    { to: '/m/help', label: t('nav.help'), icon: HelpCircle },
+    { to: '/m/passport', label: t('nav.growth'), icon: Award },
+    { to: '/m/profile', label: t('nav.profile'), icon: User },
   ];
 
   const handleLogout = async () => {
@@ -79,16 +81,18 @@ export function MobileMechanicLayout({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-brand-surface pb-20">
+    <div className="min-h-screen flex flex-col bg-brand-surface pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
       <DemoBanner />
+      <OfflineStatusBanner />
       <header className="bg-white border-b border-gray-200 px-4 h-14 flex items-center justify-between">
         <div>
           <p className="text-xs text-gray-500">Mechanic Portal</p>
-          <p className="text-sm font-semibold text-brand-charcoal truncate max-w-[180px]">
+          <p className="text-sm font-semibold text-brand-charcoal truncate max-w-[160px]">
             {user?.displayName}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <NotificationBell />
           <LanguageSwitcher />
           <button
             type="button"
@@ -153,6 +157,7 @@ export function DesktopPortalLayout({
   return (
     <div className="min-h-screen flex flex-col bg-brand-surface">
       <DemoBanner />
+      <OfflineStatusBanner />
       <div className="flex-1 flex">
         <aside className="w-64 bg-brand-charcoal text-white hidden md:flex flex-col">
           <div className="p-5 border-b border-gray-700">
@@ -198,6 +203,7 @@ export function DesktopPortalLayout({
               {portalTitle}
             </h1>
             <div className="flex items-center gap-3">
+              <NotificationBell />
               <LanguageSwitcher />
               <button
                 type="button"

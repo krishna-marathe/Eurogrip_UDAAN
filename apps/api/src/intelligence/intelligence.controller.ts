@@ -85,6 +85,16 @@ export class IntelligenceController {
     return this.intelligenceService.getDealerPerformance(actor, filters);
   }
 
+  @Get('analytics/engagement')
+  @Roles(Role.NATIONAL_ADMIN, Role.REGIONAL_ADMIN)
+  @ApiOperation({ summary: 'Phase 7 recurring learning, recognition, tyre-health and support analytics' })
+  getEngagementAnalytics(
+    @CurrentUser() actor: AuthenticatedActor,
+    @Query() filters: AnalyticsFilterDto,
+  ) {
+    return this.intelligenceService.getEngagementAnalytics(actor, filters);
+  }
+
   @Get('analytics/financials')
   @Roles(Role.NATIONAL_ADMIN, Role.REGIONAL_ADMIN)
   @ApiOperation({ summary: 'Budget utilization, cost per active workshop and ledger financials' })

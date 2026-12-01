@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, TrendingUp, Users, Wrench } from 'lucide-react';
+import {
+  Award,
+  BarChart3,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { PublicLayout } from '../../layouts/RoleLayouts';
 
 export function LandingPage() {
@@ -9,32 +16,42 @@ export function LandingPage() {
   const pillars = [
     {
       icon: TrendingUp,
-      title: 'Growth Passport',
-      desc: 'Workshop-level identity tracking verified onboarding, needs assessments, and skill credentials—independent of tyre sales.',
+      title: 'Personalized Growth Passport',
+      desc: 'Tracks workshop onboarding, verified equipment gaps, competency progression, and permanent Influence IDs—without sales quotas.',
     },
     {
       icon: Wrench,
-      title: 'Needs-to-Value Engine',
-      desc: 'Transparent rubric-based tool allocation under regional budgets with concurrency-safe reservations.',
+      title: 'Needs-to-Value Allocation Engine',
+      desc: 'Prioritizes functional tools (gauges, puncture kits, levers, rim protectors) under regional budgets with atomic reservations.',
     },
     {
       icon: Users,
-      title: 'Dealer-Led Network',
-      desc: 'Connects both stocking and non-stocking workshops to local Dealer Hubs with verified purchase attribution.',
+      title: 'Dealer-Led Influence Network',
+      desc: 'Empowers non-stocking puncture shops and stocking mechanics alike via single-use customer referral QRs and dealer verification.',
+    },
+    {
+      icon: Award,
+      title: 'Competency-Based Recognition',
+      desc: 'Three proposed non-sales levels—Partner, Skilled, and Expert—with server-graded learning, practical rubrics, and public ID cards.',
+    },
+    {
+      icon: BarChart3,
+      title: 'Measurable Business Impact',
+      desc: 'Difference-in-Differences (DiD) cohort tracking, interactive 10k-workshop financial simulator, and 3-year GTM stage-gates.',
     },
     {
       icon: ShieldCheck,
-      title: 'Audit & Evidence Integrity',
-      desc: 'Immutable ledger, idempotent approvals, single-redemption tokens, and strict separation of operational vs demo metrics.',
+      title: 'Audit, Fraud & Offline Safety',
+      desc: 'Immutable budget ledgers, independent fraud review, strict data classifications, and allowlisted offline PWA drafts.',
     },
   ];
 
   return (
     <PublicLayout>
-      <section className="max-w-5xl mx-auto px-4 py-12 md:py-16">
+      <section className="max-w-5xl mx-auto px-4 py-12 md:py-16 space-y-12">
         <div className="max-w-3xl">
           <span className="inline-block px-3 py-1 rounded-full bg-orange-100 text-brand-orangeDark text-xs font-semibold mb-4">
-            Eurogrip × Unstop Case Study 4 Prototype
+            Eurogrip × Unstop Case Study 4 — Student Competition Prototype
           </span>
           <h1 className="text-3xl md:text-4xl font-bold text-brand-charcoal tracking-tight">
             {t('landing.title')}
@@ -52,22 +69,29 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {pillars.map((p) => {
             const Icon = p.icon;
             return (
               <div
                 key={p.title}
-                className="rounded-lg border border-gray-200 bg-white p-5"
+                className="bg-white rounded-xl border border-gray-200 p-5 space-y-2 shadow-sm"
               >
-                <Icon className="h-6 w-6 text-brand-orange mb-3" />
-                <h2 className="text-base font-semibold text-brand-charcoal">
+                <Icon className="w-6 h-6 text-brand-orange" />
+                <h2 className="text-base font-bold text-brand-charcoal">
                   {p.title}
                 </h2>
-                <p className="mt-1.5 text-sm text-gray-600">{p.desc}</p>
+                <p className="text-xs text-gray-600 leading-relaxed">{p.desc}</p>
               </div>
             );
           })}
+        </div>
+
+        <div className="rounded-xl bg-gray-50 border border-gray-200 p-5 text-xs text-gray-600">
+          <strong>Prototype Notice:</strong> All workshops, budgets, analytics,
+          and recognition badges shown in this application are synthetic
+          competition demonstration records. This prototype does not claim
+          official Eurogrip endorsement, live ERP integration, or real sales.
         </div>
       </section>
     </PublicLayout>

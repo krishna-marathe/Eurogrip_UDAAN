@@ -20,6 +20,8 @@ import {
 } from '@prisma/client';
 import { calculateFinancialScenario } from '@udaan/shared';
 import * as bcrypt from 'bcryptjs';
+import { assertAuthorizedResetTarget } from './seed-guard';
+import { ensurePhase7DemoData } from './seed-phase7';
 
 const prisma = new PrismaClient();
 
@@ -602,13 +604,26 @@ async function main() {
 
   const isReset = process.argv.includes('--reset');
   if (isReset) {
-    const dbUrl = process.env.DATABASE_URL || '';
-    const isTestDb = dbUrl.includes('udaan_test');
-    if (!isTestDb && process.env.ALLOW_DEMO_RESET !== 'true') {
-      throw new Error(
-        'SAFETY GUARD: --reset on non-test database requires ALLOW_DEMO_RESET=true',
-      );
-    }
+    assertAuthorizedResetTarget(process.env.DATABASE_URL, process.env.NODE_ENV);
+    await prisma.recurringEngagementTask.deleteMany({});
+    await prisma.notificationPreference.deleteMany({});
+    await prisma.notification.deleteMany({});
+    await prisma.supportTicketMessage.deleteMany({});
+    await prisma.supportTicket.deleteMany({});
+    await prisma.knowledgeArticle.deleteMany({});
+    await prisma.tyreHealthObservation.deleteMany({});
+    await prisma.tyreHealthCheck.deleteMany({});
+    await prisma.professionalIdentityCard.deleteMany({});
+    await prisma.recognitionHistory.deleteMany({});
+    await prisma.recognitionAward.deleteMany({});
+    await prisma.recognitionPolicyVersion.deleteMany({});
+    await prisma.practicalSkillAssessment.deleteMany({});
+    await prisma.assessmentAttempt.deleteMany({});
+    await prisma.quizQuestion.deleteMany({});
+    await prisma.learningProgress.deleteMany({});
+    await prisma.learningLesson.deleteMany({});
+    await prisma.learningModuleVersion.deleteMany({});
+    await prisma.learningModule.deleteMany({});
     await prisma.reportExportAudit.deleteMany({});
     await prisma.fraudReviewDecision.deleteMany({});
     await prisma.fraudReviewCase.deleteMany({});
@@ -681,6 +696,7 @@ async function main() {
   });
   if (existingNational && !isReset) {
     await ensurePhase3DemoData();
+  await ensurePhase7DemoData(prisma);
     console.log(
       'Demo seed already present (equipment, catalog, and budgets synced). Pass --reset to re-seed.',
     );
@@ -1014,6 +1030,7 @@ async function main() {
   });
 
   await ensurePhase3DemoData();
+  await ensurePhase7DemoData(prisma);
 
   console.log(
     `Seeded Eurogrip Udaan synthetic demo data (MH Dist: ${mhDist.code}, 3 workshops, 9 demo accounts, 6 equipment items, 7 catalog items, 2 regional budgets).`,

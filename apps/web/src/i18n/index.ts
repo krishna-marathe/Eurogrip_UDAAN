@@ -1,6 +1,12 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+const STORAGE_KEY = 'udaan_lang';
+const savedLang =
+  typeof window !== 'undefined'
+    ? window.localStorage.getItem(STORAGE_KEY) || 'en'
+    : 'en';
+
 const resources = {
   en: {
     translation: {
@@ -14,9 +20,23 @@ const resources = {
         home: 'Home',
         passport: 'Passport',
         tools: 'Equipment',
+        support: 'Support',
         refer: 'Refer',
-        growth: 'Progress',
+        growth: 'Growth',
+        profile: 'Profile',
+        learning: 'Learning',
+        tyreHealth: 'Tyre Health',
         help: 'Help',
+      },
+      common: {
+        loading: 'Loading...',
+        offlineBanner: 'You are offline. Financial approvals, referrals, and purchase verification require connectivity.',
+        onlineBanner: 'Connected',
+        saveDraftOffline: 'Save Draft Offline',
+        draftSaved: 'Draft saved locally on this device',
+        syncPending: 'Sync Pending Drafts',
+        synced: 'Submitted to server',
+        noRecords: 'No records found yet.',
       },
       landing: {
         title: 'Mechanic Growth & Advocacy Ecosystem',
@@ -37,6 +57,8 @@ const resources = {
         assessments: 'Needs Assessment History',
         milestones: 'Development Milestones',
         recordNeeds: 'Describe Needs',
+        recognition: 'Professional Recognition',
+        identityCard: 'Printable Identity Card',
         disclaimer:
           'Growth Record only (independent of tyre sales). Participation does not represent official Eurogrip certification.',
       },
@@ -47,6 +69,27 @@ const resources = {
         myRequests: 'My Support Requests',
         awaitingProcurement: 'Approved · Awaiting Procurement',
         demoValue: 'Planning Value (Demo)',
+      },
+      learning: {
+        title: 'Learning & Competency Center',
+        subtitle: 'Complete modules and knowledge checks. Practical competency is assessed by an authorized field assessor.',
+        startLesson: 'Mark Lesson Complete',
+        submitQuiz: 'Submit Knowledge Check',
+        passed: 'Passed',
+        needsRetry: 'Review & Retry',
+      },
+      tyreHealth: {
+        title: 'Tyre Health Observations',
+        subtitle: 'Brand-neutral observation log. Unchecked items are never treated as safe. Does not auto-generate referrals.',
+        recordCheck: 'Save Observation',
+        printSummary: 'Print Summary',
+      },
+      supportCenter: {
+        title: 'Mechanic Assist & Support',
+        kbTitle: 'Search Knowledge Base',
+        ticketsTitle: 'Support Tickets',
+        newTicket: 'Raise Support Ticket',
+        notificationsTitle: 'Notifications',
       },
     },
   },
@@ -62,9 +105,23 @@ const resources = {
         home: 'होम',
         passport: 'पासपोर्ट',
         tools: 'उपकरण',
+        support: 'सहायता',
         refer: 'रेफर',
         growth: 'प्रगति',
-        help: 'सहायता',
+        profile: 'प्रोफ़ाइल',
+        learning: 'सीखें',
+        tyreHealth: 'टायर जांच',
+        help: 'मदद',
+      },
+      common: {
+        loading: 'लोड हो रहा है...',
+        offlineBanner: 'आप ऑफ़लाइन हैं। वित्तीय स्वीकृति, रेफरल और खरीद सत्यापन के लिए इंटरनेट आवश्यक है।',
+        onlineBanner: 'ऑनलाइन',
+        saveDraftOffline: 'ऑफ़लाइन ड्राफ्ट सहेजें',
+        draftSaved: 'ड्राफ्ट इस डिवाइस पर सहेजा गया',
+        syncPending: 'लंबित ड्राफ्ट सिंक करें',
+        synced: 'सर्वर पर सहेजा गया',
+        noRecords: 'अभी कोई रिकॉर्ड नहीं मिला।',
       },
       landing: {
         title: 'मैकेनिक विकास और सहभागिता तंत्र',
@@ -78,41 +135,78 @@ const resources = {
         pendingId: 'सत्यापन लंबित',
         stocking: 'स्टॉकिंग स्थिति',
         category: 'वर्कशॉप श्रेणी',
-        dealerHub: 'संबद्ध डीलर हब',
+        dealerHub: 'नियुक्त डीलर हब',
         capabilities: 'वर्कशॉप सेवाएं',
         existingEquipment: 'मौजूदा उपकरण',
         requiredEquipment: 'आवश्यक उपकरण',
         assessments: 'आवश्यकता मूल्यांकन इतिहास',
-        milestones: 'विकास चरण',
+        milestones: 'विकास उपलब्धियाँ',
         recordNeeds: 'आवश्यकता दर्ज करें',
+        recognition: 'व्यावसायिक पहचान',
+        identityCard: 'प्रिंट करने योग्य पहचान पत्र',
         disclaimer:
-          'केवल ग्रोथ रिकॉर्ड (टायर बिक्री से स्वतंत्र)। यह आधिकारिक यूरोग्रिप प्रमाणन नहीं है।',
+          'केवल ग्रोथ रिकॉर्ड (टायर बिक्री से स्वतंत्र)। यह आधिकारिक युरोग्रिप प्रमाणन नहीं है।',
       },
       benefits: {
         catalogTitle: 'उपकरण सहायता कैटलॉग',
-        recommended: 'आपके वर्कशॉप के लिए अनुशंसित',
-        requestSupport: 'सहायता का अनुरोध करें',
+        recommended: 'आपकी वर्कशॉप के लिए अनुशंसित',
+        requestSupport: 'सहायता अनुरोध करें',
         myRequests: 'मेरे सहायता अनुरोध',
-        awaitingProcurement: 'स्वीकृत · खरीद की प्रतीक्षा में',
+        awaitingProcurement: 'स्वीकृत · खरीद प्रतीक्षारत',
         demoValue: 'योजना मूल्य (डेमो)',
+      },
+      learning: {
+        title: 'शिक्षण और दक्षता केंद्र',
+        subtitle: 'मॉड्यूल और ज्ञान जांच पूरी करें। व्यावहारिक दक्षता का मूल्यांकन अधिकृत फील्ड प्रतिनिधि द्वारा किया जाता है।',
+        startLesson: 'पाठ पूर्ण चिह्नित करें',
+        submitQuiz: 'ज्ञान जांच सबमिट करें',
+        passed: 'उत्तीर्ण',
+        needsRetry: 'पुनः प्रयास करें',
+      },
+      tyreHealth: {
+        title: 'टायर स्वास्थ्य अवलोकन',
+        subtitle: 'निष्पक्ष अवलोकन लॉग। बिना जांचे बिंदुओं को सुरक्षित नहीं माना जाता।',
+        recordCheck: 'अवलोकन सहेजें',
+        printSummary: 'सारांश प्रिंट करें',
+      },
+      supportCenter: {
+        title: 'मैकेनिक सहायता केंद्र',
+        kbTitle: 'ज्ञान भंडार खोजें',
+        ticketsTitle: 'सहायता टिकट',
+        newTicket: 'नया सहायता टिकट बनाएं',
+        notificationsTitle: 'सूचनाएं',
       },
     },
   },
   mr: {
     translation: {
-      appName: 'युरोग्रिप उड्डाण',
+      appName: 'युरोग्रिप उडाण',
       prototypeBadge: 'विद्यार्थी स्पर्धा प्रोटोटाइप — केवळ सिंथेटिक डेमो डेटा',
-      signIn: 'साइन इन करा',
-      signOut: 'साइन आउट',
+      signIn: 'लॉग इन करा',
+      signOut: 'लॉग आउट',
       username: 'वापरकर्ता नाव',
       password: 'पासवर्ड',
       nav: {
-        home: 'मुख्यपृष्ठ',
+        home: 'होम',
         passport: 'पासपोर्ट',
         tools: 'साधने',
-        refer: 'संदर्भ',
+        support: 'मदत',
+        refer: 'रेफर',
         growth: 'प्रगती',
+        profile: 'प्रोफाइल',
+        learning: 'शिक्षण',
+        tyreHealth: 'टायर तपासणी',
         help: 'मदत',
+      },
+      common: {
+        loading: 'लोड होत आहे...',
+        offlineBanner: 'तुम्ही ऑफलाइन आहात. आर्थिक मंजुरी, रेफरल आणि खरेदी पडताळणीसाठी इंटरनेट आवश्यक आहे.',
+        onlineBanner: 'ऑनलाइन',
+        saveDraftOffline: 'ऑफलाइन मसुदा जतन करा',
+        draftSaved: 'मसुदा या डिव्हाइसवर जतन झाला',
+        syncPending: 'प्रलंबित मसुदे सिंक करा',
+        synced: 'सर्व्हरवर जतन झाले',
+        noRecords: 'अद्याप कोणतीही नोंद नाही.',
       },
       landing: {
         title: 'मेकॅनिक वाढ आणि सहकार्य प्रणाली',
@@ -133,6 +227,8 @@ const resources = {
         assessments: 'गरजा मूल्यांकन इतिहास',
         milestones: 'विकास टप्पे',
         recordNeeds: 'गरजा नोंदवा',
+        recognition: 'व्यावसायिक ओळख',
+        identityCard: 'प्रिंट करण्यायोग्य ओळखपत्र',
         disclaimer:
           'केवळ ग्रोथ रेकॉर्ड (टायर विक्रीपासून स्वतंत्र). हे अधिकृत युरोग्रिप प्रमाणपत्र नाही.',
       },
@@ -144,15 +240,42 @@ const resources = {
         awaitingProcurement: 'मंजूर · खरेदीच्या प्रतीक्षेत',
         demoValue: 'नियोजन मूल्य (डेमो)',
       },
+      learning: {
+        title: 'शिक्षण आणि कौशल्य केंद्र',
+        subtitle: 'मॉड्यूल आणि ज्ञान चाचणी पूर्ण करा. प्रात्यक्षिक कौशल्य अधिकृत फील्ड प्रतिनिधी तपासतात.',
+        startLesson: 'धडा पूर्ण करा',
+        submitQuiz: 'चाचणी सबमिट करा',
+        passed: 'उत्तीर्ण',
+        needsRetry: 'पुन्हा प्रयत्न करा',
+      },
+      tyreHealth: {
+        title: 'टायर आरोग्य निरीक्षण',
+        subtitle: 'तटस्थ निरीक्षण नोंद. न तपासलेले भाग सुरक्षित मानले जात नाहीत.',
+        recordCheck: 'निरीक्षण जतन करा',
+        printSummary: 'सारांश प्रिंट करा',
+      },
+      supportCenter: {
+        title: 'मेकॅनिक मदत केंद्र',
+        kbTitle: 'माहिती भांडार शोधा',
+        ticketsTitle: 'सहाय्य तिकीट',
+        newTicket: 'नवीन सहाय्य तिकीट नोंदवा',
+        notificationsTitle: 'सूचना',
+      },
     },
   },
 };
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: 'en',
+  lng: savedLang,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
+});
+
+i18n.on('languageChanged', (lng) => {
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(STORAGE_KEY, lng);
+  }
 });
 
 export default i18n;

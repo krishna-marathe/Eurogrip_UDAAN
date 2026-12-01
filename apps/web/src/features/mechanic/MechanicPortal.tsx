@@ -3,11 +3,19 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  LifeBuoy,
+  QrCode,
+  Wrench,
+} from 'lucide-react';
+import {
   EmptyState,
   ErrorState,
   LoadingState,
 } from '../../components/StateViews';
-import { MobileMechanicLayout } from '../../layouts/RoleLayouts';
+import { LanguageSwitcher, MobileMechanicLayout } from '../../layouts/RoleLayouts';
 import { apiFetch } from '../../lib/api';
 import { GrowthPassportView } from '../passport/GrowthPassportView';
 import { NeedsAssessmentForm } from '../passport/NeedsAssessmentForm';
@@ -16,13 +24,27 @@ import { MechanicRequestsView } from '../benefits/MechanicRequestsView';
 import { MechanicTrackingView } from '../procurement/MechanicTrackingView';
 import { MechanicReferPortal } from '../advocacy/MechanicReferPortal';
 import { WorkshopListItem } from '../workshops/WorkshopListPanel';
+import { LearningCenterView } from '../learning/LearningCenterView';
+import { RecognitionIdentityView } from '../recognition/RecognitionIdentityView';
+import { TyreHealthView } from '../tyre-health/TyreHealthView';
+import { SupportCenterView } from '../support/SupportCenterView';
+import { useAuth } from '../../app/AuthContext';
 
-export function MechanicPortal({
-  section,
-}: {
-  section: 'home' | 'passport' | 'tools' | 'refer' | 'growth' | 'help';
-}) {
+export type MechanicSection =
+  | 'home'
+  | 'passport'
+  | 'tools'
+  | 'refer'
+  | 'growth'
+  | 'help'
+  | 'learning'
+  | 'tyre-health'
+  | 'assist'
+  | 'profile';
+
+export function MechanicPortal({ section }: { section: MechanicSection }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [showNeedsForm, setShowNeedsForm] = useState(false);
 
   const workshopsQuery = useQuery({
@@ -34,7 +56,7 @@ export function MechanicPortal({
   if (workshopsQuery.isLoading) {
     return (
       <MobileMechanicLayout>
-        <LoadingState label="Loading your workshop..." />
+        <LoadingState label={t('common.loading')} />
       </MobileMechanicLayout>
     );
   }
@@ -63,11 +85,50 @@ export function MechanicPortal({
     );
   }
 
+  const quickActions = [
+    {
+      to: '/m/passport',
+      icon: Award,
+      title: t('nav.passport'),
+      sub: 'Recognition & ID Card',
+    },
+    {
+      to: '/m/tools',
+      icon: Wrench,
+      title: t('nav.tools'),
+      sub: 'Catalog & Tracking',
+    },
+    {
+      to: '/m/learning',
+      icon: BookOpen,
+      title: t('nav.learning'),
+      sub: 'Modules & Quizzes',
+    },
+    {
+      to: '/m/tyre-health',
+      icon: ClipboardCheck,
+      title: t('nav.tyreHealth'),
+      sub: 'Neutral Observations',
+    },
+    {
+      to: '/m/refer',
+      icon: QrCode,
+      title: t('nav.refer'),
+      sub: 'Customer QR Link',
+    },
+    {
+      to: '/m/assist',
+      icon: LifeBuoy,
+      title: t('nav.help'),
+      sub: 'KB & Support Tickets',
+    },
+  ];
+
   return (
     <MobileMechanicLayout>
       {section === 'home' && (
         <div className="space-y-4">
-          <div className="rounded-lg bg-brand-charcoal text-white p-5 border-t-4 border-brand-orange">
+          <div className="rounded-xl bg-brand-charcoal text-white p-5 border-t-4 border-brand-orange shadow-sm">
             <p className="text-xs text-orange-300 font-semibold uppercase">
               {t('passport.influenceId')}
             </p>
@@ -75,43 +136,45 @@ export function MechanicPortal({
               {workshop.influenceId ?? t('passport.pendingId')}
             </p>
             <p className="text-sm font-medium mt-2">{workshop.name}</p>
-            <p className="text-xs text-gray-300">
-              {workshop.stockingType} · {workshop.verificationStatus}
+            <p className="text-xs text-gray-300 mt-0.5">
+              {workshop.stockingType === 'NON_STOCKING'
+                ? 'Non-Stocking Workshop'
+                : 'Stocking Workshop'}{' '}
+              · {workshop.verificationStatus}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Link
-              to="/m/passport"
-              className="min-h-[64px] rounded-lg border border-gray-200 bg-white p-4 flex flex-col justify-center hover:border-brand-orange"
-            >
-              <span className="text-sm font-semibold text-brand-charcoal">
-                {t('nav.passport')}
-              </span>
-              <span className="text-xs text-gray-500">
-                Profile & Milestones
-              </span>
-            </Link>
-            <Link
-              to="/m/tools"
-              className="min-h-[64px] rounded-lg border border-gray-200 bg-white p-4 flex flex-col justify-center hover:border-brand-orange"
-            >
-              <span className="text-sm font-semibold text-brand-charcoal">
-                {t('nav.tools')}
-              </span>
-              <span className="text-xs text-gray-500">
-                Inventory & Needs
-              </span>
-            </Link>
+            {quickActions.map((qa) => {
+              const Icon = qa.icon;
+              return (
+                <Link
+                  key={qa.to}
+                  to={qa.to}
+                  className="min-h-[76px] rounded-lg border border-gray-200 bg-white p-3.5 flex flex-col justify-between hover:border-brand-orange transition"
+                >
+                  <Icon className="w-4 h-4 text-brand-orange" />
+                  <div>
+                    <div className="text-sm font-semibold text-brand-charcoal">
+                      {qa.title}
+                    </div>
+                    <div className="text-[11px] text-gray-500">{qa.sub}</div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       )}
 
       {(section === 'passport' || section === 'growth') && (
-        <GrowthPassportView
-          workshopId={workshop.id}
-          onRecordNeeds={() => setShowNeedsForm(true)}
-        />
+        <div className="space-y-6">
+          <GrowthPassportView
+            workshopId={workshop.id}
+            onRecordNeeds={() => setShowNeedsForm(true)}
+          />
+          <RecognitionIdentityView workshopId={workshop.id} />
+        </div>
       )}
 
       {section === 'tools' && (
@@ -144,21 +207,29 @@ export function MechanicPortal({
       )}
 
       {section === 'refer' && <MechanicReferPortal workshopId={workshop.id} />}
+      {section === 'learning' && <LearningCenterView workshopId={workshop.id} />}
+      {section === 'tyre-health' && <TyreHealthView workshopId={workshop.id} />}
+      {(section === 'help' || section === 'assist') && (
+        <SupportCenterView workshopId={workshop.id} />
+      )}
 
-      {section === 'help' && (
-        <div className="rounded-lg border border-gray-200 bg-white p-5 space-y-3 text-sm">
-          <h2 className="text-base font-bold text-brand-charcoal">
-            Workshop Support & Brand-Neutral Tyre Care Guide
-          </h2>
-          <p className="text-xs text-gray-600">
-            Eurogrip Udaan provides functional workshop support independent of
-            tyre sales. Never recommend unsafe tyre replacements.
-          </p>
-          <ul className="list-disc pl-5 text-xs text-gray-700 space-y-1">
-            <li>Check cold tyre inflation pressure (PSI) accurately.</li>
-            <li>Inspect tread depth indicators evenly across the crown.</li>
-            <li>Use proper rim protectors and tyre levers to avoid bead damage.</li>
-          </ul>
+      {section === 'profile' && (
+        <div className="space-y-5">
+          <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+            <h1 className="text-base font-bold text-brand-charcoal">
+              {user?.displayName}
+            </h1>
+            <p className="text-xs text-gray-600">
+              Username: <code>{user?.username}</code>
+            </p>
+            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+              <span className="text-xs font-medium text-gray-700">
+                Preferred Language
+              </span>
+              <LanguageSwitcher />
+            </div>
+          </div>
+          <RecognitionIdentityView workshopId={workshop.id} />
         </div>
       )}
     </MobileMechanicLayout>

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Role, ScopeType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -107,6 +108,21 @@ export class ScopeService {
     throw new ForbiddenException(
       'Access denied: workshop is outside your authorized scope',
     );
+  }
+
+  async assertWorkshopAccess(
+    actor: AuthenticatedActor,
+    workshopId: string,
+  ): Promise<WorkshopScopeTarget> {
+    const workshop = await this.prisma.workshop.findUnique({
+      where: { id: workshopId },
+      select: { id: true, regionId: true, clusterId: true, dealerHubId: true },
+    });
+    if (!workshop) {
+      throw new NotFoundException('Workshop not found');
+    }
+    await this.assertCanAccessWorkshop(actor, workshop);
+    return workshop;
   }
 
   assertRegionAccess(actor: AuthenticatedActor, regionId: string): void {

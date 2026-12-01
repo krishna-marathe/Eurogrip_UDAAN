@@ -78,7 +78,7 @@ test('Phase 2 Golden Demonstration: Dealer onboarding -> verify -> assessment ->
   await expect(mobilePage.getByText(workshopName, { exact: true })).toBeVisible();
 
   await mobilePage.click('a[href="/m/passport"]');
-  await expect(mobilePage.locator('text=UDN-MH-')).toBeVisible();
+  await expect(mobilePage.locator('text=UDN-MH-').first()).toBeVisible();
   await expect(mobilePage.locator('text=Air Pressure Gauge')).toBeVisible();
   await expect(mobilePage.locator('text=Tyre Lever Set (Pair)')).toBeVisible();
 

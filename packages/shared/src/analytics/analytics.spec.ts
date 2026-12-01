@@ -77,8 +77,7 @@ describe('Analytics & Financial Engines (Phase 6)', () => {
     expect(rollout.fullExposure.yearly).toHaveLength(3);
     expect(rollout.gradualOnboardingStress.yearly).toHaveLength(3);
     expect(rollout.fullExposure.cumulativeCostPaise).toBe(4680000000); // ₹4.68 Cr
-    expect(rollout.gradualOnboardingStress.cumulativeRoiPercent).toBeLessThan(
-      rollout.fullExposure.cumulativeRoiPercent,
-    );
+    expect(rollout.fullExposure.cumulativeRoiPercent).toBeCloseTo(11.6, 0);
+    expect(rollout.gradualOnboardingStress.cumulativeRoiPercent).toBeCloseTo(-26.7, 0);
   });
 });

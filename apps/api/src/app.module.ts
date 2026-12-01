@@ -6,10 +6,14 @@ import { BudgetsModule } from './budgets/budgets.module';
 import { OriginCsrfMiddleware } from './common/middleware/origin-csrf.middleware';
 import { HealthController } from './health/health.controller';
 import { IntelligenceModule } from './intelligence/intelligence.module';
+import { LearningModule } from './learning/learning.module';
 import { LogisticsModule } from './logistics/logistics.module';
 import { PassportModule } from './passport/passport.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProcurementModule } from './procurement/procurement.module';
+import { RecognitionModule } from './recognition/recognition.module';
+import { SupportModule } from './support/support.module';
+import { TyreHealthModule } from './tyre-health/tyre-health.module';
 import { WorkshopsModule } from './workshops/workshops.module';
 
 @Module({
@@ -24,6 +28,10 @@ import { WorkshopsModule } from './workshops/workshops.module';
     LogisticsModule,
     AdvocacyModule,
     IntelligenceModule,
+    LearningModule,
+    RecognitionModule,
+    TyreHealthModule,
+    SupportModule,
   ],
   controllers: [HealthController],
 })

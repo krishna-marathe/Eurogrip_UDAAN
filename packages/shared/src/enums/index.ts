@@ -184,3 +184,58 @@ export enum SupportCapTier {
   GROWTH = 'GROWTH',
   ADVANCED = 'ADVANCED',
 }
+
+export enum RecognitionTier {
+  PARTNER = 'PARTNER',
+  SKILLED = 'SKILLED',
+  EXPERT = 'EXPERT',
+}
+
+export enum RecognitionAwardStatus {
+  ACTIVE = 'ACTIVE',
+  EXPIRED = 'EXPIRED',
+  REVOKED = 'REVOKED',
+}
+
+export enum LearningDifficulty {
+  FOUNDATIONAL = 'FOUNDATIONAL',
+  INTERMEDIATE = 'INTERMEDIATE',
+  ADVANCED = 'ADVANCED',
+}
+
+export enum PracticalOutcome {
+  COMPETENT = 'COMPETENT',
+  NEEDS_PRACTICE = 'NEEDS_PRACTICE',
+  NOT_ASSESSED = 'NOT_ASSESSED',
+}
+
+export enum ObservationState {
+  OBSERVED = 'OBSERVED',
+  NOT_OBSERVED = 'NOT_OBSERVED',
+  UNCERTAIN = 'UNCERTAIN',
+}
+
+export enum TyreHealthOutcome {
+  NO_OBVIOUS_CONCERNS = 'NO_OBVIOUS_CONCERNS',
+  FURTHER_ASSESSMENT_REQUIRED = 'FURTHER_ASSESSMENT_REQUIRED',
+  REPLACEMENT_DISCUSSION_RECOMMENDED = 'REPLACEMENT_DISCUSSION_RECOMMENDED',
+}
+
+export enum SupportTicketStatus {
+  OPEN = 'OPEN',
+  IN_PROGRESS = 'IN_PROGRESS',
+  RESOLVED = 'RESOLVED',
+  CLOSED = 'CLOSED',
+}
+
+export enum SupportTicketPriority {
+  LOW = 'LOW',
+  NORMAL = 'NORMAL',
+  HIGH = 'HIGH',
+  URGENT = 'URGENT',
+}
+
+export enum KnowledgeSourceType {
+  VERIFIED_GUIDANCE = 'VERIFIED_GUIDANCE',
+  DEMO_EDUCATIONAL = 'DEMO_EDUCATIONAL',
+}

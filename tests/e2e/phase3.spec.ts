@@ -90,7 +90,7 @@ test('Phase 3 Golden Demonstration: Mechanic request -> Field N2V 91/100 -> MH A
   await expect(dPage.locator('text=Approved atomically!')).toBeVisible();
 
   await dPage.click('a[href="/regional/budgets"]');
-  await expect(dPage.locator('text=₹4,250')).toBeVisible();
+  await expect(dPage.locator('text=₹4,250').first()).toBeVisible();
   await expect(dPage.locator('text=₹750').first()).toBeVisible();
   await dPage.click('button:has-text("Sign Out")');
 

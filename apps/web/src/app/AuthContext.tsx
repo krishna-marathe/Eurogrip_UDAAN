@@ -2,6 +2,7 @@ import React, { createContext, useContext } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Role, ScopeType } from '@udaan/shared';
 import { apiFetch, ApiError } from '../lib/api';
+import { clearUserOfflineDrafts } from '../lib/offlineDrafts';
 
 export interface AuthUser {
   id: string;
@@ -44,7 +45,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const logout = async () => {
+    const currentUserId = data?.id;
     await apiFetch('/auth/logout', { method: 'POST' });
+    await clearUserOfflineDrafts(currentUserId);
     queryClient.setQueryData(['auth', 'me'], null);
     queryClient.clear();
   };

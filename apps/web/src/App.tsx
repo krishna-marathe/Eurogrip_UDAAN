@@ -30,9 +30,12 @@ import { RegionalProcurementPortal } from './features/procurement/RegionalProcur
 import { DistributorPortal } from './features/procurement/DistributorPortal';
 import { DealerFulfilmentPortal } from './features/procurement/DealerFulfilmentPortal';
 import { PublicReferralPage } from './features/public/PublicReferralPage';
+import { PublicIdentityPage } from './features/public/PublicIdentityPage';
 import { DealerAdvocacyPortal } from './features/advocacy/DealerAdvocacyPortal';
 import { AdminAdvocacyPortal } from './features/advocacy/AdminAdvocacyPortal';
 import { IntelligenceDashboard } from './features/intelligence/IntelligenceDashboard';
+import { FieldPracticalAssessmentView } from './features/learning/FieldPracticalAssessmentView';
+import { SupportCenterView } from './features/support/SupportCenterView';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -92,6 +95,7 @@ const DEALER_NAV = [
 const FIELD_NAV = [
   { to: '/field', label: 'Assigned Workshops' },
   { to: '/field/assessments', label: 'N2V Assessment Queue' },
+  { to: '/field/practical', label: 'Practical Competency' },
   { to: '/field/register', label: 'Register Workshop' },
 ];
 
@@ -105,6 +109,7 @@ const REGIONAL_NAV = [
   { to: '/regional/procurement', label: 'Procurement & POs' },
   { to: '/regional/budgets', label: 'Budgets & Ledger' },
   { to: '/regional/advocacy', label: 'Purchase Verification' },
+  { to: '/regional/support', label: 'Support Tickets' },
   { to: '/regional/intelligence', label: 'Intelligence Center' },
 ];
 
@@ -123,6 +128,7 @@ export function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/r/:token" element={<PublicReferralPage />} />
+            <Route path="/identity/:token" element={<PublicIdentityPage />} />
 
             {/* Mechanic Mobile-First Portal */}
             <Route
@@ -170,6 +176,38 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
                   <MechanicPortal section="help" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/learning"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="learning" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/tyre-health"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="tyre-health" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/assist"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="assist" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/m/profile"
+              element={
+                <ProtectedRoute allowedRoles={[Role.MECHANIC]}>
+                  <MechanicPortal section="profile" />
                 </ProtectedRoute>
               }
             />
@@ -315,6 +353,19 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/field/practical"
+              element={
+                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
+                  <DesktopPortalLayout
+                    portalTitle="Field Representative Portal"
+                    navItems={FIELD_NAV}
+                  >
+                    <FieldPracticalAssessmentView />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Regional Admin Portal */}
             <Route
@@ -420,6 +471,19 @@ export function App() {
                     navItems={REGIONAL_NAV}
                   >
                     <IntelligenceDashboard />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/regional/support"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <SupportCenterView canResolve />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }

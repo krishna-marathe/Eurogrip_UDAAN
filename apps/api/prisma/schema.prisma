@@ -419,6 +419,13 @@ model Workshop {
   referrals              Referral[]
   tyrePurchases          TyrePurchase[]
   advocacyEvents         AdvocacyEvent[]
+  learningProgress       LearningProgress[]
+  assessmentAttempts     AssessmentAttempt[]
+  practicalAssessments   PracticalSkillAssessment[]
+  recognitionAwards      RecognitionAward[]
+  identityCards          ProfessionalIdentityCard[]
+  tyreHealthChecks       TyreHealthCheck[]
+  supportTickets         SupportTicket[]
 
   @@index([regionId])
   @@index([clusterId])
@@ -1333,4 +1340,349 @@ model ReportExportAudit {
   rowCount       Int
   classification DataClassification
   exportedAt     DateTime           @default(now()) @db.Timestamptz(6)
+}
+
+// ---------------------------------------------------------------------------
+// Phase 7: Recognition, Learning, Tyre Health, Support & Notifications
+// ---------------------------------------------------------------------------
+
+enum RecognitionTier {
+  PARTNER
+  SKILLED
+  EXPERT
+}
+
+enum RecognitionAwardStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum LearningDifficulty {
+  FOUNDATIONAL
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum PracticalOutcome {
+  COMPETENT
+  NEEDS_PRACTICE
+  NOT_ASSESSED
+}
+
+enum ObservationState {
+  OBSERVED
+  NOT_OBSERVED
+  UNCERTAIN
+}
+
+enum TyreHealthOutcome {
+  NO_OBVIOUS_CONCERNS
+  FURTHER_ASSESSMENT_REQUIRED
+  REPLACEMENT_DISCUSSION_RECOMMENDED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum KnowledgeSourceType {
+  VERIFIED_GUIDANCE
+  DEMO_EDUCATIONAL
+}
+
+model LearningModule {
+  id               String                  @id @default(uuid()) @db.Uuid
+  code             String                  @unique
+  title            String
+  titleHi          String
+  titleMr          String
+  description      String
+  descriptionHi    String
+  descriptionMr    String
+  difficulty       LearningDifficulty      @default(FOUNDATIONAL)
+  estimatedMinutes Int                     @default(15)
+  prerequisiteCode String?
+  isRequiredFor    RecognitionTier?
+  isDemoSeed       Boolean                 @default(false)
+  isActive         Boolean                 @default(true)
+  currentVersion   Int                     @default(1)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                @updatedAt @db.Timestamptz(6)
+  versions         LearningModuleVersion[]
+  lessons          LearningLesson[]
+  questions        QuizQuestion[]
+  progress         LearningProgress[]
+  attempts         AssessmentAttempt[]
+}
+
+model LearningModuleVersion {
+  id            String         @id @default(uuid()) @db.Uuid
+  moduleId      String         @db.Uuid
+  version       Int
+  passScorePct  Int            @default(70)
+  changelog     String
+  publishedAt   DateTime       @default(now()) @db.Timestamptz(6)
+  module        LearningModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, version])
+}
+
+model LearningLesson {
+  id         String         @id @default(uuid()) @db.Uuid
+  moduleId   String         @db.Uuid
+  sortOrder  Int
+  title      String
+  titleHi    String
+  titleMr    String
+  content    String
+  contentHi  String
+  contentMr  String
+  module     LearningModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, sortOrder])
+}
+
+model LearningProgress {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  workshopId     String         @db.Uuid
+  moduleId       String         @db.Uuid
+  moduleVersion  Int            @default(1)
+  completedCount Int            @default(0)
+  totalLessons   Int            @default(1)
+  isCompleted    Boolean        @default(false)
+  completedAt    DateTime?      @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+  workshop       Workshop       @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  module         LearningModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+  @@index([workshopId, isCompleted])
+}
+
+model QuizQuestion {
+  id           String         @id @default(uuid()) @db.Uuid
+  moduleId     String         @db.Uuid
+  sortOrder    Int
+  prompt       String
+  promptHi     String
+  promptMr     String
+  options      Json           // string[]
+  optionsHi    Json
+  optionsMr    Json
+  correctIndex Int
+  explanation  String
+  module       LearningModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, sortOrder])
+}
+
+model AssessmentAttempt {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  workshopId     String         @db.Uuid
+  moduleId       String         @db.Uuid
+  moduleVersion  Int
+  scorePct       Int
+  passed         Boolean
+  submittedIndex Json           // number[]
+  submittedAt    DateTime       @default(now()) @db.Timestamptz(6)
+  workshop       Workshop       @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  module         LearningModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, moduleId, submittedAt])
+}
+
+model PracticalSkillAssessment {
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @db.Uuid
+  workshopId        String           @db.Uuid
+  assessorId        String           @db.Uuid
+  targetLevel       RecognitionTier
+  assessmentVersion String           @default("RUBRIC-v1.0")
+  rubricScores      Json             // { pressureCheck, treadInspection, valveCare, customerCommunication }
+  outcome           PracticalOutcome
+  evidenceNotes     String
+  assessedAt        DateTime         @default(now()) @db.Timestamptz(6)
+  workshop          Workshop         @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@index([userId, targetLevel, assessedAt])
+  @@index([workshopId])
+}
+
+model RecognitionPolicyVersion {
+  id                 String   @id @default(uuid()) @db.Uuid
+  version            String   @unique
+  requiredFoundational Int    @default(2)
+  requiredAdvanced   Int      @default(2)
+  validityDays       Int      @default(365)
+  notes              String
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model RecognitionAward {
+  id            String                 @id @default(uuid()) @db.Uuid
+  userId        String?                @db.Uuid // null for workshop-level PARTNER
+  workshopId    String                 @db.Uuid
+  level         RecognitionTier
+  status        RecognitionAwardStatus @default(ACTIVE)
+  policyVersion String                 @default("REC-v1.0")
+  issuedById    String                 @db.Uuid
+  issuedAt      DateTime               @default(now()) @db.Timestamptz(6)
+  expiresAt     DateTime?              @db.Timestamptz(6)
+  revokedAt     DateTime?              @db.Timestamptz(6)
+  revokeReason  String?
+  workshop      Workshop               @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  history       RecognitionHistory[]
+
+  @@index([workshopId, level, status])
+  @@index([userId, level, status])
+}
+
+model RecognitionHistory {
+  id        String                 @id @default(uuid()) @db.Uuid
+  awardId   String                 @db.Uuid
+  action    String                 // ISSUED | RENEWED | REVOKED | EXPIRED
+  actorId   String                 @db.Uuid
+  notes     String
+  createdAt DateTime               @default(now()) @db.Timestamptz(6)
+  award     RecognitionAward       @relation(fields: [awardId], references: [id], onDelete: Cascade)
+}
+
+model ProfessionalIdentityCard {
+  id            String   @id @default(uuid()) @db.Uuid
+  workshopId    String   @db.Uuid
+  userId        String?  @db.Uuid
+  publicToken   String   @unique
+  displayLevel  RecognitionTier @default(PARTNER)
+  issuedAt      DateTime @default(now()) @db.Timestamptz(6)
+  expiresAt     DateTime? @db.Timestamptz(6)
+  isActive      Boolean  @default(true)
+  workshop      Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@index([workshopId, isActive])
+}
+
+model TyreHealthCheck {
+  id                String                  @id @default(uuid()) @db.Uuid
+  workshopId        String                  @db.Uuid
+  recordedById      String                  @db.Uuid
+  clientOperationId String?                 @unique
+  vehicleCategory   TyreVehicleCategory
+  tyrePosition      String
+  tyreSize          String?
+  pressurePsi       Float?
+  outcome           TyreHealthOutcome
+  notes             String?
+  recordedAt        DateTime                @default(now()) @db.Timestamptz(6)
+  workshop          Workshop                @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  observations      TyreHealthObservation[]
+
+  @@index([workshopId, recordedAt])
+}
+
+model TyreHealthObservation {
+  id            String           @id @default(uuid()) @db.Uuid
+  healthCheckId String           @db.Uuid
+  aspect        String           // VISIBLE_DAMAGE | TREAD_WEAR | UNEVEN_WEAR | VALVE_CONDITION
+  state         ObservationState
+  detail        String?
+  healthCheck   TyreHealthCheck  @relation(fields: [healthCheckId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeArticle {
+  id         String              @id @default(uuid()) @db.Uuid
+  slug       String              @unique
+  category   String
+  sourceType KnowledgeSourceType @default(DEMO_EDUCATIONAL)
+  title      String
+  titleHi    String
+  titleMr    String
+  body       String
+  bodyHi     String
+  bodyMr     String
+  isDemoSeed Boolean             @default(false)
+  updatedAt  DateTime            @updatedAt @db.Timestamptz(6)
+
+  @@index([category])
+}
+
+model SupportTicket {
+  id                String                 @id @default(uuid()) @db.Uuid
+  ticketNumber      String                 @unique
+  workshopId        String                 @db.Uuid
+  regionId          String                 @db.Uuid
+  createdById       String                 @db.Uuid
+  clientOperationId String?                @unique
+  subject           String
+  category          String
+  description       String
+  priority          SupportTicketPriority  @default(NORMAL)
+  assignedRole      Role                   @default(REGIONAL_ADMIN)
+  status            SupportTicketStatus    @default(OPEN)
+  resolutionSummary String?
+  createdAt         DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime               @updatedAt @db.Timestamptz(6)
+  workshop          Workshop               @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  messages          SupportTicketMessage[]
+
+  @@index([regionId, status])
+  @@index([workshopId, status])
+}
+
+model SupportTicketMessage {
+  id        String        @id @default(uuid()) @db.Uuid
+  ticketId  String        @db.Uuid
+  senderId  String        @db.Uuid
+  body      String
+  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  eventType  String
+  dedupeKey  String    @unique
+  title      String
+  body       String
+  linkPath   String?
+  isRead     Boolean   @default(false)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model NotificationPreference {
+  id               String  @id @default(uuid()) @db.Uuid
+  userId           String  @unique @db.Uuid
+  inAppEnabled     Boolean @default(true)
+  learningUpdates  Boolean @default(true)
+  equipmentUpdates Boolean @default(true)
+  supportUpdates   Boolean @default(true)
+}
+
+model RecurringEngagementTask {
+  id          String    @id @default(uuid()) @db.Uuid
+  workshopId  String    @db.Uuid
+  taskType    String
+  title       String
+  dueAt       DateTime  @db.Timestamptz(6)
+  completedAt DateTime? @db.Timestamptz(6)
+
+  @@index([workshopId, completedAt])
 }
