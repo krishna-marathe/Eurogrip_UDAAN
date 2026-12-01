@@ -16,7 +16,7 @@ test('Phase 3 Golden Demonstration: Mechanic request -> Field N2V 91/100 -> MH A
   await expect(mPage).toHaveURL(/\/m/);
 
   await mPage.click('a[href="/m/passport"]');
-  await expect(mPage.locator('text=UDN-MH-PNQ-0001')).toBeVisible();
+  await expect(mPage.locator('text=UDN-MH-PNQ-0001').first()).toBeVisible();
 
   await mPage.click('a[href="/m/tools"]');
   await expect(

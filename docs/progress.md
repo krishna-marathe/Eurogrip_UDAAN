@@ -37,7 +37,15 @@
 - Public dealer proximity uses straight-line Haversine distance on seeded demo coordinates, not live road-routing or live tyre ERP stock.
 
 ### Remaining Work
-- **Phase 8 — Final Testing, Security Hardening, Deployment & Competition Demonstration** (awaiting user review & approval).
+- **Hosted Deployment**: Ready locally (`DEPLOYMENT_READY`); awaiting explicit user authorization for external hosting & remote Git push.
+
+## Phase 8 — Final Acceptance Audit, Security Hardening, Performance Testing & Release Readiness (Complete)
+- **Git Checkpoint**: Committed Phase 7 locally (`059f6ff`).
+- **Database Safety & Backup/Restore**: Hardened `seed-guard.ts` to validate local host + test DB name; verified `pg_dump` / `pg_restore` into temporary `udaan_backup_verify`; confirmed `udaan_dev` baseline (`4` workshops, `10` users, `2` requests, `2` budgets, `8` modules, `6` KB articles) remained untouched after all test runs.
+- **Security & Release Artifacts**: Restricted Swagger `/api/docs` in production, enabled `trust proxy = 1`, rejected wildcard `CORS_ORIGIN`, added `1mb` JSON body limit, audited `npm audit --omit=dev` (`0` critical), and created `apps/api/Dockerfile`, `apps/web/Dockerfile`, `apps/web/nginx.conf`, `docker-compose.prod.yml`, and updated `.github/workflows/ci.yml`.
+- **Performance Benchmark (`scripts/perf-bench.mjs`)**: Peak-Local `300` reqs @ `25` concurrency achieved `217.8 req/s`, `p95=189.41 ms`, `0%` errors on isolated `udaan_browser_test`.
+- **Full Regression & Screenshots**: `lint`, `typecheck`, `build`, `test` (`14` unit tests), `test:e2e --workspace=@udaan/api` (`6/6` suites, `9/9` tests), and `test:e2e:browser` (`7/7` Playwright suites including `phase8-golden-path.spec.ts`) all passed; `30` screenshots captured in `docs/screenshots/`.
+- **Documentation**: Rewrote `README.md` and added `requirements-traceability.md`, `final-test-report.md`, `security-review.md`, `performance-report.md`, `deployment-guide.md`, `backup-and-recovery.md`, `demo-script.md`, `demo-accounts.example.md`, `release-checklist.md`, and `known-limitations.md`.
 
 ## Phase 7 — Professional Recognition, Learning, Recurring Engagement, Localization, UI/UX & PWA (Complete)
 - **Test Database Isolation (Blocker Resolved)**: Configured Playwright to use dedicated `udaan_browser_test` DB (API port `4100`, Web port `5174`, `reuseExistingServer: false`) via `tests/e2e/global-setup.ts`. Hardened `apps/api/prisma/seed-guard.ts` so `--reset` fails closed on `udaan_dev` or production.

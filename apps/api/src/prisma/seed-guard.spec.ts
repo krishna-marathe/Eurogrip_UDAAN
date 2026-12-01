@@ -32,6 +32,13 @@ describe('Database Reset Safety Guard', () => {
       ),
     ).toThrow(/NODE_ENV=production/);
 
+    expect(() =>
+      assertAuthorizedResetTarget(
+        'postgresql://udaan:pass@postgres.prod.example.com:5432/udaan_test?schema=public',
+        'development',
+      ),
+    ).toThrow(/non-local host/);
+
     expect(() => assertAuthorizedResetTarget('', 'development')).toThrow(
       /failing closed/,
     );
