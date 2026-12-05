@@ -81,6 +81,7 @@ async function main() {
   results.push(await runStage('Smoke', 20, 2, endpoints));
   results.push(await runStage('Moderate', 100, 10, endpoints));
   results.push(await runStage('Peak-Local', 300, 25, endpoints));
+  results.push(await runStage('Sustained-Local', 1000, 20, endpoints));
 
   console.log(JSON.stringify(results, null, 2));
 }

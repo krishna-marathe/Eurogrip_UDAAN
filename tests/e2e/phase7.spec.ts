@@ -63,7 +63,7 @@ test('Phase 7 Scenarios A-E: Learning, Recognition, Tyre Health, Support, PWA/Of
   await mPage.click('button:has-text("Submit Knowledge Check")');
   await expect(mPage.locator('text=Score: 100%')).toBeVisible();
   await mPage.screenshot({
-    path: path.join(SCREENSHOT_DIR, '04-learning-center.png'),
+    path: path.join(SCREENSHOT_DIR, '13-learning-center.png'),
   });
 
   // Scenario B: Tyre Health + Offline Draft (Scenario D)
@@ -86,7 +86,7 @@ test('Phase 7 Scenarios A-E: Learning, Recognition, Tyre Health, Support, PWA/Of
   await mPage.click('button:has-text("Sync Pending Drafts")');
   await expect(mPage.locator('text=Submitted to server')).toBeVisible();
   await mPage.screenshot({
-    path: path.join(SCREENSHOT_DIR, '06-tyre-health.png'),
+    path: path.join(SCREENSHOT_DIR, '15-tyre-health.png'),
   });
 
   // Scenario C: Support Center
@@ -130,19 +130,19 @@ test('Phase 7 Scenarios A-E: Learning, Recognition, Tyre Health, Support, PWA/Of
     dPage.locator('h1:has-text("Eurogrip Udaan Intelligence Center")'),
   ).toBeVisible();
   await dPage.screenshot({
-    path: path.join(SCREENSHOT_DIR, '12-national-intelligence.png'),
+    path: path.join(SCREENSHOT_DIR, '21-national-intelligence.png'),
   });
 
   await dPage.click('button:has-text("Financial Simulator")');
   await expect(dPage.locator('text=29,090 max ws')).toBeVisible();
   await dPage.screenshot({
-    path: path.join(SCREENSHOT_DIR, '13-financial-simulator.png'),
+    path: path.join(SCREENSHOT_DIR, '23-financial-simulator.png'),
   });
 
   await dPage.click('button:has-text("National GTM & Fraud")');
   await expect(dPage.locator('text=FRD-DEMO-MH-001')).toBeVisible();
   await dPage.screenshot({
-    path: path.join(SCREENSHOT_DIR, '14-fraud-control-center.png'),
+    path: path.join(SCREENSHOT_DIR, '25-fraud-control-center.png'),
   });
 
   await desktopCtx.close();

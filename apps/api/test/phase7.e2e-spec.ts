@@ -122,6 +122,14 @@ describe('Phase 7 Recognition, Learning, Tyre Health, Support & Engagement Analy
       .send({ workshopId: ws.id, userId: mechUser.id, level: 'SKILLED' })
       .expect(409);
 
+    // Revocation audit trail (admin_mh)
+    const revRes = await adminMh
+      .post(`/api/v1/recognition/${recRes.body.award.id}/revoke`)
+      .send({ reason: 'Phase 8.1 audit revocation verification' })
+      .expect(201);
+    expect(revRes.body.award.status).toBe('REVOKED');
+    expect(revRes.body.award.history.some((h: { action: string }) => h.action === 'REVOKED')).toBe(true);
+
     // 5. Public identity endpoint exposes scoped card without private PII
     const wsRec = await mech
       .get(`/api/v1/workshops/${ws.id}/recognition`)

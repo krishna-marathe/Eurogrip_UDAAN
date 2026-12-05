@@ -80,4 +80,21 @@ describe('Analytics & Financial Engines (Phase 6)', () => {
     expect(rollout.fullExposure.cumulativeRoiPercent).toBeCloseTo(11.6, 0);
     expect(rollout.gradualOnboardingStress.cumulativeRoiPercent).toBeCloseTo(-26.7, 0);
   });
+
+  it('normalizes unequal pilot exposure and preserves negative DiD results', () => {
+    const res = calculateDiDImpact({
+      treatmentBefore: 100,
+      treatmentAfter: 110,
+      comparisonBefore: 100,
+      comparisonAfter: 130,
+      treatmentWorkshops: 50,
+      comparisonWorkshops: 40,
+      treatmentMonths: 6,
+      comparisonMonths: 4,
+    });
+
+    expect(res.status).toBe('COMPUTED');
+    expect(res.rawDifference).toBe(-20);
+    expect(res.normalizedDifferencePerWorkshopMonth).toBeLessThan(0);
+  });
 });

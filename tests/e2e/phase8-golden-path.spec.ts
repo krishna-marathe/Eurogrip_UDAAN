@@ -95,6 +95,7 @@ test('Phase 8 Full-Ecosystem Golden Path & 25 Competition Screenshots', async ({
   await expect(
     dPage.locator('h1:has-text("Eurogrip Udaan Intelligence Center")'),
   ).toBeVisible();
+  await expect(dPage.locator('text=Verified Workshops (In Scope)')).toBeVisible();
   await dPage.screenshot({ path: shot('21-national-intelligence.png') });
 
   await dPage.click('button:has-text("Pilot Impact (DiD)")');

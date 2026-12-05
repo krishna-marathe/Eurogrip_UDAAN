@@ -45,7 +45,14 @@
 - **Security & Release Artifacts**: Restricted Swagger `/api/docs` in production, enabled `trust proxy = 1`, rejected wildcard `CORS_ORIGIN`, added `1mb` JSON body limit, audited `npm audit --omit=dev` (`0` critical), and created `apps/api/Dockerfile`, `apps/web/Dockerfile`, `apps/web/nginx.conf`, `docker-compose.prod.yml`, and updated `.github/workflows/ci.yml`.
 - **Performance Benchmark (`scripts/perf-bench.mjs`)**: Peak-Local `300` reqs @ `25` concurrency achieved `217.8 req/s`, `p95=189.41 ms`, `0%` errors on isolated `udaan_browser_test`.
 - **Full Regression & Screenshots**: `lint`, `typecheck`, `build`, `test` (`14` unit tests), `test:e2e --workspace=@udaan/api` (`6/6` suites, `9/9` tests), and `test:e2e:browser` (`7/7` Playwright suites including `phase8-golden-path.spec.ts`) all passed; `30` screenshots captured in `docs/screenshots/`.
-- **Documentation**: Rewrote `README.md` and added `requirements-traceability.md`, `final-test-report.md`, `security-review.md`, `performance-report.md`, `deployment-guide.md`, `backup-and-recovery.md`, `demo-script.md`, `demo-accounts.example.md`, `release-checklist.md`, and `known-limitations.md`.
+- **Documentation**: Rewrote `README.md` and added `requirements-traceability.md`, `final-test-report.md`, `security-review.md`, `performance-report.md`, `deployment-guide.md`, `backup-and-recovery.md`, `demo-script.md`, `demo-accounts.example.md`, `release-checklist.md`, `known-limitations.md`, and `release-summary.md`.
+
+## Phase 8.1 — Security Remediation, Evidence Verification & Release Freeze (Complete)
+- Added per-IP login rate limiting (`apps/api/src/auth/auth.controller.ts`), unequal-exposure & negative DiD unit tests (`analytics.spec.ts`), and recognition revocation integration test (`phase7.e2e-spec.ts`).
+- Documented all 6 `npm audit --omit=dev` advisories with exact GHSA IDs, dependency paths, runtime usage, and compensating controls in `docs/security-review.md`.
+- Fixed Nginx `/r/` and `/identity/` header preservation (`rewrite ^ /index.html break;`) and `/api/docs` `404` in `apps/web/nginx.conf`; verified end-to-end with `docker-compose.prod.yml` smoke test (`HEALTH=200`, `WEB=200`, `MANIFEST=200`, `SW=200`, `REF=200`, `REF_CC=no-store`, `REF_RP=no-referrer`, `DOCS=404`, `DEMO=401`).
+- Ran sustained 1,000-request benchmark (`334.4 req/s`, `p95=85.26 ms`, `0%` errors) and cleaned duplicate screenshots (`25` screenshots `01`–`25`).
+- Verified `udaan_dev` integrity baseline unchanged (`workshops=4, users=10, benefit_requests=2, budgets=2, modules=8, kb_articles=6`).
 
 ## Phase 7 — Professional Recognition, Learning, Recurring Engagement, Localization, UI/UX & PWA (Complete)
 - **Test Database Isolation (Blocker Resolved)**: Configured Playwright to use dedicated `udaan_browser_test` DB (API port `4100`, Web port `5174`, `reuseExistingServer: false`) via `tests/e2e/global-setup.ts`. Hardened `apps/api/prisma/seed-guard.ts` so `--reset` fails closed on `udaan_dev` or production.
