@@ -20,7 +20,9 @@ async function createConfiguredApp(): Promise<{
 
   // Assumes 1 trusted reverse proxy hop (Vercel edge / Nginx); adjust if multi-hop
   expressApp.set('trust proxy', 1);
-  app.enableShutdownHooks();
+  if (process.env.VERCEL !== '1') {
+    app.enableShutdownHooks();
+  }
 
   app.setGlobalPrefix('api/v1');
   app.use(helmet());
@@ -71,13 +73,24 @@ async function createConfiguredApp(): Promise<{
 }
 
 let cachedExpressApp: Express | null = null;
+let initPromise: Promise<Express> | null = null;
 
 export default async function handler(req: Request, res: Response) {
   if (!cachedExpressApp) {
-    const { expressApp } = await createConfiguredApp();
-    cachedExpressApp = expressApp;
+    if (!initPromise) {
+      initPromise = createConfiguredApp()
+        .then(({ expressApp }) => {
+          cachedExpressApp = expressApp;
+          return expressApp;
+        })
+        .catch((err) => {
+          initPromise = null;
+          throw err;
+        });
+    }
+    await initPromise;
   }
-  return cachedExpressApp(req, res);
+  return cachedExpressApp!(req, res);
 }
 
 if (process.env.VERCEL !== '1') {

@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "https://eurogrip-udaan-api.vercel.app/api/v1/:path*"
+      "destination": "https://eurogrip-udaan.vercel.app/api/v1/:path*"
     },
     {
       "source": "/(.*)",

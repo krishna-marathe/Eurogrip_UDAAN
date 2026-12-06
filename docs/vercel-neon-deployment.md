@@ -40,7 +40,7 @@ Import the GitHub repository into Vercel as Project 1 (e.g., `eurogrip-udaan-api
 
 ## 3. Vercel Frontend Project (`apps/web`)
 
-1. Before deploying `apps/web`, update the `/api/v1/:path*` destination in [apps/web/vercel.json](../../apps/web/vercel.json) to match your deployed Vercel Backend URL (e.g. `https://eurogrip-udaan-api.vercel.app/api/v1/:path*`).
+1. Before deploying `apps/web`, [apps/web/vercel.json](../../apps/web/vercel.json) is configured to rewrite `/api/v1/:path*` to `https://eurogrip-udaan.vercel.app/api/v1/:path*`.
 2. Import the same GitHub repository into Vercel as Project 2 (e.g., `eurogrip-udaan-web`):
    - **Root Directory**: `apps/web`
    - **Framework Preset**: `Vite`
