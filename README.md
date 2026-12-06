@@ -7,6 +7,9 @@
 > **Student Competition Prototype Notice (Eurogrip × Unstop Case Study 4):**
 > Eurogrip Udaan is a student competition prototype built with synthetic demonstration data. It is **not** an officially deployed Eurogrip product, does not claim Eurogrip corporate endorsement or live ERP integration, and does not represent measured commercial sales.
 
+**Live Hosted Demo:** https://eurogrip-udaan-pl38.vercel.app  
+**Release Docs:** [Hosted Acceptance Report](docs/hosted-acceptance-report.md) · [Competition Demo Guide](docs/competition-demo-guide.md) · [Final Release Summary](docs/final-release-summary.md)
+
 ---
 
 ### 1. Project Overview
