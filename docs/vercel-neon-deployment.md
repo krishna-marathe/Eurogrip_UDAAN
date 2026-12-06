@@ -19,7 +19,7 @@
 Import the GitHub repository into Vercel as Project 1 (e.g., `eurogrip-udaan-api`):
 - **Root Directory**: `apps/api` (enable *"Include files outside the root directory in the Build Step"*)
 - **Framework Preset**: `NestJS` (uses [apps/api/vercel.json](../../apps/api/vercel.json) & [apps/api/src/main.ts](../../apps/api/src/main.ts) serverless handler)
-- **Install Command**: `cd ../.. && npm ci`
+- **Install Command**: `cd ../.. && npm ci --include=dev`
 - **Build Command**: `npm run build` *(automatically builds `@udaan/shared`, runs `prisma generate`, and runs `nest build`)*
 - **Output Directory**: *(N/A — leave default)*
 
@@ -44,7 +44,7 @@ Import the GitHub repository into Vercel as Project 1 (e.g., `eurogrip-udaan-api
 2. Import the same GitHub repository into Vercel as Project 2 (e.g., `eurogrip-udaan-web`):
    - **Root Directory**: `apps/web`
    - **Framework Preset**: `Vite`
-   - **Install Command**: `cd ../.. && npm ci`
+   - **Install Command**: `cd ../.. && npm ci --include=dev`
    - **Build Command**: `cd ../.. && npm run build --workspace=@udaan/shared && npm run build --workspace=@udaan/web`
    - **Output Directory**: `dist`
 
