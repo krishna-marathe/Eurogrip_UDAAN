@@ -17,9 +17,7 @@ export function FieldPracticalAssessmentView() {
   const [targetUserId, setTargetUserId] = useState('');
   const [targetLevel, setTargetLevel] = useState<'SKILLED' | 'EXPERT'>('SKILLED');
   const [outcome, setOutcome] = useState<'COMPETENT' | 'NEEDS_PRACTICE'>('COMPETENT');
-  const [evidenceNotes, setEvidenceNotes] = useState(
-    'Demonstrated accurate cold pressure check, tread depth reading, and neutral customer communication.',
-  );
+  const [evidenceNotes, setEvidenceNotes] = useState('');
   const [msg, setMsg] = useState('');
 
   const workshopsQuery = useQuery<{ data: WorkshopRow[] }>({
@@ -172,6 +170,7 @@ export function FieldPracticalAssessmentView() {
         <label className="block text-gray-600 mb-1">Assessor Evidence Notes</label>
         <textarea
           rows={2}
+          placeholder="Describe observed practical skills (pressure check, tread depth, valve care, neutral communication)..."
           value={evidenceNotes}
           onChange={(e) => setEvidenceNotes(e.target.value)}
           className="w-full border border-gray-300 rounded px-2.5 py-2"

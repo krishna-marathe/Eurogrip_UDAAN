@@ -62,7 +62,7 @@ export function DealerSupportView() {
               <tr className="border-b border-gray-200 bg-gray-50 text-xs text-gray-600 uppercase">
                 <th className="py-3 px-4">Workshop</th>
                 <th className="py-3 px-4">Item</th>
-                <th className="py-3 px-4">Value (Demo)</th>
+                <th className="py-3 px-4">Planning Value</th>
                 <th className="py-3 px-4">N2V Score</th>
                 <th className="py-3 px-4">Status</th>
               </tr>

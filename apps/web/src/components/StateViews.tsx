@@ -6,10 +6,10 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="bg-brand-charcoal text-white text-xs px-4 py-2 text-center border-b border-brand-orange/40"
+      className="bg-gray-100 text-gray-700 text-[11px] px-4 py-1.5 text-center border-b border-gray-200"
     >
-      <span className="inline-block font-semibold text-brand-orange mr-2">
-        DEMO PROTOTYPE
+      <span className="inline-block font-semibold text-brand-orangeDark mr-2">
+        COMPETITION PREVIEW
       </span>
       <span>{t('prototypeBadge')}</span>
     </div>

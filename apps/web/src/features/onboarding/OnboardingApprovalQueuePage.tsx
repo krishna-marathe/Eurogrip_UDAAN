@@ -77,7 +77,7 @@ export function OnboardingApprovalQueuePage() {
       {apps.length === 0 ? (
         <EmptyState
           title={t('onboarding.noApplications')}
-          description={t('onboarding.subtitle')}
+          description="New mechanic and dealer onboarding applications in your territory will appear here for review."
         />
       ) : (
         <div className="space-y-3">

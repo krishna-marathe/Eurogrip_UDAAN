@@ -12,7 +12,8 @@ const resources = {
   en: {
     translation: {
       appName: 'Eurogrip Udaan',
-      prototypeBadge: 'Student Competition Prototype — Synthetic Demo Data Only',
+      prototypeBadge:
+        'Independent student-developed competition prototype with synthetic data (not an official Eurogrip service)',
       signIn: 'Sign In',
       signOut: 'Sign Out',
       username: 'Username',
@@ -75,7 +76,7 @@ const resources = {
         requestSupport: 'Request Support',
         myRequests: 'My Support Requests',
         awaitingProcurement: 'Approved · Awaiting Procurement',
-        demoValue: 'Planning Value (Demo)',
+        demoValue: 'Planning Value',
       },
       learning: {
         title: 'Learning & Competency Center',
@@ -103,7 +104,8 @@ const resources = {
   hi: {
     translation: {
       appName: 'यूरोग्रिप उड़ान',
-      prototypeBadge: 'छात्र प्रतियोगिता प्रोटोटाइप — केवल सिंथेटिक डेमो डेटा',
+      prototypeBadge:
+        'सिंथेटिक डेटा के साथ स्वतंत्र छात्र प्रतियोगिता प्रोटोटाइप (आधिकारिक युरोग्रिप सेवा नहीं)',
       signIn: 'लॉग इन करें',
       signOut: 'लॉग आउट',
       username: 'उपयोगकर्ता नाम',
@@ -166,7 +168,7 @@ const resources = {
         requestSupport: 'सहायता अनुरोध करें',
         myRequests: 'मेरे सहायता अनुरोध',
         awaitingProcurement: 'स्वीकृत · खरीद प्रतीक्षारत',
-        demoValue: 'योजना मूल्य (डेमो)',
+        demoValue: 'योजना मूल्य',
       },
       learning: {
         title: 'शिक्षण और दक्षता केंद्र',
@@ -194,7 +196,8 @@ const resources = {
   mr: {
     translation: {
       appName: 'युरोग्रिप उडाण',
-      prototypeBadge: 'विद्यार्थी स्पर्धा प्रोटोटाइप — केवळ सिंथेटिक डेमो डेटा',
+      prototypeBadge:
+        'सिंथेटिक डेटासह स्वतंत्र विद्यार्थी स्पर्धा प्रोटोटाइप (अधिकृत युरोग्रिप सेवा नाही)',
       signIn: 'लॉग इन करा',
       signOut: 'लॉग आउट',
       username: 'वापरकर्ता नाव',
@@ -257,7 +260,7 @@ const resources = {
         requestSupport: 'सहाय्याची विनंती करा',
         myRequests: 'माझ्या सहाय्य विनंत्या',
         awaitingProcurement: 'मंजूर · खरेदीच्या प्रतीक्षेत',
-        demoValue: 'नियोजन मूल्य (डेमो)',
+        demoValue: 'नियोजन मूल्य',
       },
       learning: {
         title: 'शिक्षण आणि कौशल्य केंद्र',

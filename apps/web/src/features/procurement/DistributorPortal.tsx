@@ -54,7 +54,7 @@ interface ShipmentRow {
 export function DistributorPortal() {
   const queryClient = useQueryClient();
   const [banner, setBanner] = useState<string | null>(null);
-  const [trackingRef, setTrackingRef] = useState('TRK-DEMO-001');
+  const [trackingRef, setTrackingRef] = useState('');
 
   const posQuery = useQuery({
     queryKey: ['purchase-orders', 'distributor'],
@@ -97,7 +97,7 @@ export function DistributorPortal() {
             acceptedQuantity: item.quantity,
             rejectedQuantity: 0,
           })),
-          notes: 'Full accepted receipt at distributor warehouse (Demo)',
+          notes: 'Full accepted receipt at distributor warehouse',
         }),
       }),
     onSuccess: () => {
@@ -115,7 +115,7 @@ export function DistributorPortal() {
           distributorId: po.distributorId,
           dealerHubId: hubId,
           allocationIds: po.batch.items.map((i) => i.allocationId),
-          trackingRef,
+          trackingRef: trackingRef.trim() || `TRK-${Date.now().toString().slice(-6)}`,
         }),
       });
     },
@@ -191,6 +191,7 @@ export function DistributorPortal() {
           <input
             type="text"
             aria-label="Tracking reference"
+            placeholder="e.g. TRK-MH-2026-001"
             value={trackingRef}
             onChange={(e) => setTrackingRef(e.target.value)}
             className="min-h-[36px] rounded-md border border-gray-300 px-2.5 text-xs"

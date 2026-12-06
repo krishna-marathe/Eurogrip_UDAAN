@@ -72,7 +72,7 @@ export function DealerFulfilmentPortal() {
         method: 'POST',
         body: JSON.stringify({
           allocationId,
-          evidenceNotes: 'Handed over at Dealer Hub counter (Demo)',
+          evidenceNotes: 'Handed over at Dealer Hub counter',
         }),
       }),
     onSuccess: () => {

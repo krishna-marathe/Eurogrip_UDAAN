@@ -7,6 +7,6 @@ import { DemoBanner } from '../components/StateViews';
 describe('DemoBanner', () => {
   it('renders the synthetic demo prototype disclaimer', () => {
     render(<DemoBanner />);
-    expect(screen.getByRole('status')).toHaveTextContent('DEMO PROTOTYPE');
+    expect(screen.getByRole('status')).toHaveTextContent('COMPETITION PREVIEW');
   });
 });

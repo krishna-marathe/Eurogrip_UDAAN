@@ -167,7 +167,7 @@ export function RegionalProcurementPortal() {
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-bold text-brand-charcoal">
-          Regional Procurement & Purchase Orders (Demo)
+          Regional Procurement & Purchase Orders
         </h2>
         <p className="text-xs text-gray-500">
           Consolidated batching, simulated supplier POs, and invoice

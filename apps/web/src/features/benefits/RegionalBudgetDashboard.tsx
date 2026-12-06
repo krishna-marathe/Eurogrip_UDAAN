@@ -80,7 +80,7 @@ export function RegionalBudgetDashboard() {
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div className="rounded-lg border border-gray-200 bg-white p-4">
-          <p className="text-xs text-gray-500">Allocated (Demo)</p>
+          <p className="text-xs text-gray-500">Allocated Budget</p>
           <p className="text-xl font-bold text-brand-charcoal mt-1">
             {formatInrFromPaise(primaryBudget.allocatedPaise)}
           </p>

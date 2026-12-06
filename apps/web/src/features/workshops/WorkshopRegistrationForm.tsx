@@ -217,7 +217,7 @@ export function WorkshopRegistrationForm({
               <input
                 id="ws-name"
                 {...register('name')}
-                placeholder="e.g. Balaji Puncture & Tyre Works (Demo)"
+                placeholder="e.g. Balaji Puncture & Tyre Works"
                 className="mt-1 w-full min-h-[44px] rounded-md border border-gray-300 px-3 text-sm"
               />
               {errors.name && (
@@ -238,7 +238,7 @@ export function WorkshopRegistrationForm({
                 <input
                   id="ws-owner"
                   {...register('ownerName')}
-                  placeholder="e.g. Suresh Jadhav (Demo)"
+                  placeholder="e.g. Suresh Jadhav"
                   className="mt-1 w-full min-h-[44px] rounded-md border border-gray-300 px-3 text-sm"
                 />
                 {errors.ownerName && (

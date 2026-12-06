@@ -14,6 +14,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:hosted": "tsx prisma/seed-hosted-demo.ts",
+    "db:seed:pilot": "tsx prisma/seed-pilot-data.ts",
     "db:reset:demo": "tsx prisma/seed.ts --reset"
   },
   "dependencies": {
