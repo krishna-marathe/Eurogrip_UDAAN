@@ -141,7 +141,7 @@ test('Phase 8 Full-Ecosystem Golden Path & 25 Competition Screenshots', async ({
 
   await mPage.click('a[href="/m/tools"]');
   await expect(
-    mPage.getByRole('heading', { name: 'Functional Support Catalog' }),
+    mPage.getByRole('heading', { name: 'Functional Support Catalog', level: 2 }),
   ).toBeVisible();
   await mPage.screenshot({ path: shot('05-equipment-catalog.png') });
   await mPage.screenshot({ path: shot('11-mechanic-tracking.png') });
