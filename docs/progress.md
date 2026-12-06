@@ -1,6 +1,12 @@
 # Eurogrip Udaan — Progress Log
 
-## Current Status: Phase 5 — Influence Network, Referrals, DealerBridge & Purchase Attribution (Completed, awaiting user review)
+## Current Status: Phase 10 — Real User Registration, Authentication & Professional Product Experience (Implemented & Locally Verified, Pending Review Before Neon Migration / Push)
+
+### Phase 10 Summary
+- **Prisma Forward Migration (`20261206113036_phase10_auth_onboarding`)**: Added `AuthTokenType`, `OnboardingTrack`, `OnboardingApplicationStatus`, `AuthToken`, `OnboardingApplication`, and `User` fields (`emailVerifiedAt`, `termsAcceptedAt`, `isTestAccount`, `closedAt`). Applied to local `udaan_dev`, `udaan_test`, and `udaan_browser_test`; not yet deployed to Neon `neondb`.
+- **Backend Auth & Onboarding (`apps/api/src/auth/`, `apps/api/src/onboarding/`)**: Added email/username login, SHA-256 pre-hashing for >72-byte passphrases, `EmailDeliveryService` interface, registration, email verification, forgot/reset/change password, session management, soft account closure, and role-based mechanic/dealer onboarding with atomic `GrowthPassport` + `Influence ID` or `DealerHub` provisioning.
+- **Frontend UI, Branding & Localization (`apps/web/src/`)**: Updated `PublicLayout`, `LandingPage`, `LoginPage` (`VITE_DEMO_AUTH_ENABLED !== 'true'` hides demo quick-fill), and added `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/account`, `/onboarding`, and `/regional|field|admin/applications` with EN/HI/MR translations (`phase10Resources.ts`).
+- **Verification**: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test` (`15/15`), `npm run test:e2e --workspace=@udaan/api` (`7/7` suites, `10/10` tests), and `npm run test:e2e:browser` (`8/8` Playwright suites) all passed.
 
 ### Completed Phases
 - **Phase 0 — Planning**: Inspected workspace, verified prerequisites, and produced the approved 20-section implementation plan artifact.

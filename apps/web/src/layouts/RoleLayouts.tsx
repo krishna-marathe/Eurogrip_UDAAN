@@ -34,25 +34,48 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className="min-h-screen flex flex-col bg-brand-surface">
-      <DemoBanner />
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-bold text-lg">
-            <span className="inline-block w-3 h-3 rounded-sm bg-brand-orange" />
-            <span className="text-brand-charcoal">{t('appName')}</span>
-          </Link>
-          <div className="flex items-center gap-3">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-20">
+        <div className="max-w-5xl mx-auto px-4 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-6">
+            <Link to="/" className="flex items-center gap-2 font-bold text-lg">
+              <span className="inline-block w-3 h-3 rounded-sm bg-brand-orange" />
+              <span className="text-brand-charcoal">{t('appName')}</span>
+            </Link>
+            <nav className="hidden sm:flex items-center gap-4 text-sm font-medium text-brand-charcoal">
+              <a href="/#about" className="hover:text-brand-orange">
+                {t('nav.aboutUdaan')}
+              </a>
+              <a href="/#benefits" className="hover:text-brand-orange">
+                {t('nav.benefits')}
+              </a>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
             <Link
               to="/login"
-              className="min-h-[44px] inline-flex items-center px-4 rounded-md bg-brand-orange text-white text-sm font-semibold hover:bg-brand-orangeDark"
+              className="min-h-[44px] inline-flex items-center px-3.5 rounded-md border border-gray-300 bg-white text-brand-charcoal text-sm font-semibold hover:bg-gray-50"
             >
               {t('signIn')}
+            </Link>
+            <Link
+              to="/register"
+              className="min-h-[44px] inline-flex items-center px-4 rounded-md bg-brand-orange text-white text-sm font-semibold hover:bg-brand-orangeDark"
+            >
+              {t('nav.joinUdaan')}
             </Link>
           </div>
         </div>
       </header>
       <main className="flex-1">{children}</main>
+      <footer className="bg-white border-t border-gray-200 py-5 px-4">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-gray-500">
+          <p>{t('footerDisclosure')}</p>
+          <p className="font-medium text-brand-charcoal">
+            {t('landing.tagline')}
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -185,12 +208,18 @@ export function DesktopPortalLayout({
               );
             })}
           </nav>
-          <div className="p-4 border-t border-gray-700">
+          <div className="p-4 border-t border-gray-700 space-y-2">
             <p className="text-xs text-gray-300 truncate">{user?.displayName}</p>
+            <Link
+              to="/account"
+              className="w-full min-h-[40px] inline-flex items-center justify-center rounded-md border border-gray-600 text-gray-200 hover:bg-gray-700 text-xs font-medium px-3"
+            >
+              {t('nav.account')}
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-2 w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md bg-gray-700 hover:bg-gray-600 text-xs font-medium px-3"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md bg-gray-700 hover:bg-gray-600 text-xs font-medium px-3"
             >
               <LogOut className="h-4 w-4" />
               <span>{t('signOut')}</span>

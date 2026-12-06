@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL */
-const STATIC_CACHE = 'udaan-static-v1';
+const STATIC_CACHE = 'udaan-static-v2';
 const LEARNING_CACHE = 'udaan-learning-v1';
 
 const ALLOWLIST_SHELL = [
@@ -44,6 +44,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/identity/') ||
     url.pathname.startsWith('/api/v1/public/') ||
     url.pathname.startsWith('/api/v1/auth/') ||
+    url.pathname.startsWith('/api/v1/users') ||
+    url.pathname.startsWith('/api/v1/onboarding') ||
     url.pathname.startsWith('/api/v1/budgets') ||
     url.pathname.startsWith('/api/v1/benefits') ||
     url.pathname.startsWith('/api/v1/procurement') ||

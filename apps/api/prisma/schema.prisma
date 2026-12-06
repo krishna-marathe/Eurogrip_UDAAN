@@ -25,6 +25,23 @@ enum ScopeType {
   WORKSHOP
 }
 
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum OnboardingTrack {
+  MECHANIC_WORKSHOP
+  DEALER_PARTNERSHIP
+}
+
+enum OnboardingApplicationStatus {
+  PENDING_REVIEW
+  CORRECTION_REQUIRED
+  APPROVED
+  REJECTED
+}
+
 enum StockingType {
   STOCKING
   NON_STOCKING
@@ -332,10 +349,17 @@ model User {
   language        String                 @default("en")
   isActive        Boolean                @default(true)
   isDemoSeed      Boolean                @default(false)
+  isTestAccount   Boolean                @default(false)
+  emailVerifiedAt DateTime?              @db.Timestamptz(6)
+  termsAcceptedAt DateTime?              @db.Timestamptz(6)
+  closedAt        DateTime?              @db.Timestamptz(6)
   createdAt       DateTime               @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime               @updatedAt @db.Timestamptz(6)
   roleAssignments RoleAssignment[]
   sessions        Session[]
+  authTokens      AuthToken[]
+  onboardingApplications         OnboardingApplication[] @relation("ApplicantUser")
+  reviewedOnboardingApplications OnboardingApplication[] @relation("ReviewerUser")
   workshopMembers WorkshopMember[]
   verifications   WorkshopVerification[]
   assessments     WorkshopAssessment[]
@@ -1686,4 +1710,47 @@ model RecurringEngagementTask {
   completedAt DateTime? @db.Timestamptz(6)
 
   @@index([workshopId, completedAt])
+}
+
+model AuthToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  userId    String        @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime      @db.Timestamptz(6)
+  usedAt    DateTime?     @db.Timestamptz(6)
+  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+}
+
+model OnboardingApplication {
+  id                     String                      @id @default(uuid()) @db.Uuid
+  userId                 String                      @db.Uuid
+  track                  OnboardingTrack
+  status                 OnboardingApplicationStatus @default(PENDING_REVIEW)
+  regionId               String                      @db.Uuid
+  clusterId              String?                     @db.Uuid
+  businessName           String
+  ownerName              String
+  contactPhoneNormalized String?
+  workshopCategory       WorkshopCategory?
+  stockingType           StockingType?
+  locationTier           LocationTier?
+  city                   String?
+  addressLine            String?
+  notes                  String?
+  reviewNotes            String?
+  reviewedById           String?                     @db.Uuid
+  reviewedAt             DateTime?                   @db.Timestamptz(6)
+  workshopId             String?                     @unique @db.Uuid
+  dealerHubId            String?                     @unique @db.Uuid
+  createdAt              DateTime                    @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime                    @updatedAt @db.Timestamptz(6)
+  user                   User                        @relation("ApplicantUser", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer               User?                       @relation("ReviewerUser", fields: [reviewedById], references: [id])
+
+  @@index([userId, status])
+  @@index([regionId, status])
 }

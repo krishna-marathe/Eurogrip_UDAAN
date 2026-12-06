@@ -15,6 +15,18 @@ export enum ScopeType {
   WORKSHOP = 'WORKSHOP',
 }
 
+export enum OnboardingTrack {
+  MECHANIC_WORKSHOP = 'MECHANIC_WORKSHOP',
+  DEALER_PARTNERSHIP = 'DEALER_PARTNERSHIP',
+}
+
+export enum OnboardingApplicationStatus {
+  PENDING_REVIEW = 'PENDING_REVIEW',
+  CORRECTION_REQUIRED = 'CORRECTION_REQUIRED',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
 export enum StockingType {
   STOCKING = 'STOCKING',
   NON_STOCKING = 'NON_STOCKING',

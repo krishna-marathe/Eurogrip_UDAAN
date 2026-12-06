@@ -15,6 +15,13 @@ import {
 } from './components/StateViews';
 import { LandingPage } from './features/public/LandingPage';
 import { LoginPage } from './features/auth/LoginPage';
+import { RegisterPage } from './features/auth/RegisterPage';
+import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
+import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
+import { AccountSettingsPage } from './features/auth/AccountSettingsPage';
+import { OnboardingHubPage } from './features/onboarding/OnboardingHubPage';
+import { OnboardingApprovalQueuePage } from './features/onboarding/OnboardingApprovalQueuePage';
 import { DesktopPortalLayout } from './layouts/RoleLayouts';
 import { WorkshopListPanel } from './features/workshops/WorkshopListPanel';
 import { WorkshopRegistrationForm } from './features/workshops/WorkshopRegistrationForm';
@@ -84,6 +91,17 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
+function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) {
+    return <LoadingState label="Checking session..." />;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
 const DEALER_NAV = [
   { to: '/dealer', label: 'Cluster Workshops' },
   { to: '/dealer/register', label: 'Register Workshop' },
@@ -96,6 +114,7 @@ const FIELD_NAV = [
   { to: '/field', label: 'Assigned Workshops' },
   { to: '/field/assessments', label: 'N2V Assessment Queue' },
   { to: '/field/practical', label: 'Practical Competency' },
+  { to: '/field/applications', label: 'Onboarding Approvals' },
   { to: '/field/register', label: 'Register Workshop' },
 ];
 
@@ -105,6 +124,7 @@ const DISTRIBUTOR_NAV = [
 
 const REGIONAL_NAV = [
   { to: '/regional', label: 'Regional Overview' },
+  { to: '/regional/applications', label: 'Onboarding Approvals' },
   { to: '/regional/requests', label: 'Request Review Queue' },
   { to: '/regional/procurement', label: 'Procurement & POs' },
   { to: '/regional/budgets', label: 'Budgets & Ledger' },
@@ -115,6 +135,7 @@ const REGIONAL_NAV = [
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'National Overview' },
+  { to: '/admin/applications', label: 'Onboarding Approvals' },
   { to: '/admin/advocacy', label: 'Advocacy & Purchases' },
   { to: '/admin/intelligence', label: 'Intelligence Center' },
 ];
@@ -127,6 +148,26 @@ export function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route
+              path="/onboarding"
+              element={
+                <AuthenticatedRoute>
+                  <OnboardingHubPage />
+                </AuthenticatedRoute>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <AuthenticatedRoute>
+                  <AccountSettingsPage />
+                </AuthenticatedRoute>
+              }
+            />
             <Route path="/r/:token" element={<PublicReferralPage />} />
             <Route path="/identity/:token" element={<PublicIdentityPage />} />
 
@@ -366,6 +407,19 @@ export function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/field/applications"
+              element={
+                <ProtectedRoute allowedRoles={[Role.FIELD_REP]}>
+                  <DesktopPortalLayout
+                    portalTitle="Field Representative Portal"
+                    navItems={FIELD_NAV}
+                  >
+                    <OnboardingApprovalQueuePage />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
 
             {/* Regional Admin Portal */}
             <Route
@@ -393,6 +447,19 @@ export function App() {
                     navItems={REGIONAL_NAV}
                   >
                     <WorkshopDetailPage />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/regional/applications"
+              element={
+                <ProtectedRoute allowedRoles={[Role.REGIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="Regional Admin Portal"
+                    navItems={REGIONAL_NAV}
+                  >
+                    <OnboardingApprovalQueuePage />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }
@@ -499,6 +566,19 @@ export function App() {
                     navItems={DISTRIBUTOR_NAV}
                   >
                     <DistributorPortal />
+                  </DesktopPortalLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/applications"
+              element={
+                <ProtectedRoute allowedRoles={[Role.NATIONAL_ADMIN]}>
+                  <DesktopPortalLayout
+                    portalTitle="National Admin Portal"
+                    navItems={ADMIN_NAV}
+                  >
+                    <OnboardingApprovalQueuePage />
                   </DesktopPortalLayout>
                 </ProtectedRoute>
               }

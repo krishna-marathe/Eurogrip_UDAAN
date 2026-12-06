@@ -79,7 +79,9 @@ export class IntelligenceService {
     filters: AnalyticsFilterDto,
   ): Prisma.WorkshopWhereInput {
     const regionIds = this.resolveRegionFilter(actor, filters.regionId);
-    const clauses: Prisma.WorkshopWhereInput[] = [];
+    const clauses: Prisma.WorkshopWhereInput[] = [
+      { members: { none: { user: { isTestAccount: true } } } },
+    ];
     if (regionIds) clauses.push({ regionId: { in: regionIds } });
     if (filters.stockingType) clauses.push({ stockingType: filters.stockingType });
     if (filters.category) clauses.push({ category: filters.category });

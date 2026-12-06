@@ -60,7 +60,8 @@ export class AuthGuard implements CanActivate {
       !session ||
       session.revokedAt ||
       session.expiresAt < new Date() ||
-      !session.user.isActive
+      !session.user.isActive ||
+      session.user.closedAt
     ) {
       throw new UnauthorizedException('Session expired or revoked');
     }
@@ -69,8 +70,13 @@ export class AuthGuard implements CanActivate {
       id: session.user.id,
       username: session.user.username,
       displayName: session.user.displayName,
+      email: session.user.emailNormalized,
+      emailVerifiedAt: session.user.emailVerifiedAt,
+      isDemoSeed: session.user.isDemoSeed,
+      isTestAccount: session.user.isTestAccount,
       language: session.user.language,
       roleAssignments: session.user.roleAssignments,
+      sessionId: session.id,
     };
 
     request.user = actor;

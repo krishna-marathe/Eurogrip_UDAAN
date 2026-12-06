@@ -48,12 +48,15 @@ export function LandingPage() {
 
   return (
     <PublicLayout>
-      <section className="max-w-5xl mx-auto px-4 py-12 md:py-16 space-y-12">
+      <section
+        id="about"
+        className="max-w-5xl mx-auto px-4 py-12 md:py-16 space-y-12"
+      >
         <div className="max-w-3xl">
-          <span className="inline-block px-3 py-1 rounded-full bg-orange-100 text-brand-orangeDark text-xs font-semibold mb-4">
-            Eurogrip × Unstop Case Study 4 — Student Competition Prototype
-          </span>
-          <h1 className="text-3xl md:text-4xl font-bold text-brand-charcoal tracking-tight">
+          <p className="text-sm font-semibold text-brand-orangeDark tracking-wide uppercase">
+            {t('landing.tagline')}
+          </p>
+          <h1 className="mt-2 text-3xl md:text-4xl font-bold text-brand-charcoal tracking-tight">
             {t('landing.title')}
           </h1>
           <p className="mt-4 text-base text-brand-slate leading-relaxed">
@@ -61,15 +64,24 @@ export function LandingPage() {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              to="/login"
+              to="/register"
               className="min-h-[44px] inline-flex items-center px-5 rounded-md bg-brand-orange text-white text-sm font-semibold hover:bg-brand-orangeDark"
             >
               {t('landing.ctaLogin')}
             </Link>
+            <Link
+              to="/login"
+              className="min-h-[44px] inline-flex items-center px-5 rounded-md border border-gray-300 bg-white text-brand-charcoal text-sm font-semibold hover:bg-gray-50"
+            >
+              {t('signIn')}
+            </Link>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div
+          id="benefits"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
           {pillars.map((p) => {
             const Icon = p.icon;
             return (
@@ -88,10 +100,10 @@ export function LandingPage() {
         </div>
 
         <div className="rounded-xl bg-gray-50 border border-gray-200 p-5 text-xs text-gray-600">
-          <strong>Prototype Notice:</strong> All workshops, budgets, analytics,
-          and recognition badges shown in this application are synthetic
-          competition demonstration records. This prototype does not claim
-          official Eurogrip endorsement, live ERP integration, or real sales.
+          <strong>Synthetic Data & Prototype Notice:</strong> Seeded workshops,
+          budgets, analytics, and recognition records in this prototype are
+          synthetic demonstration data, and financial projections are
+          illustrative.
         </div>
       </section>
     </PublicLayout>

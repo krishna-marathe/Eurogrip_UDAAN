@@ -215,6 +215,7 @@ Measured locally using [scripts/perf-bench.mjs](scripts/perf-bench.mjs) against 
 ### 17. Documentation Index
 
 - [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Progress](docs/progress.md)
+- [Account Registration](docs/account-registration.md) · [Authentication Security](docs/authentication-security.md) · [Stakeholder Onboarding](docs/stakeholder-onboarding.md) · [Phase 10 Acceptance](docs/phase10-acceptance-report.md)
 - [Requirements Traceability](docs/requirements-traceability.md) · [Final Test Report](docs/final-test-report.md) · [Release Summary](docs/release-summary.md)
 - [Financial Model](docs/financial-model.md) · [Impact Measurement](docs/impact-measurement.md) · [Analytics Metrics](docs/analytics-metrics.md) · [Fraud Rules](docs/fraud-rules.md)
 - [Recognition Policy](docs/recognition-policy.md) · [Localization](docs/localization.md) · [PWA & Offline](docs/pwa-offline.md) · [UI Design System](docs/ui-design-system.md)

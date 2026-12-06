@@ -27,7 +27,11 @@ Sign in at `https://eurogrip-udaan-pl38.vercel.app/login` using the operator-con
 
 ## 2. Recommended 5-Minute Competition Walkthrough
 
-1. **Mechanic Mobile Journey (`mech_pune_ns` at `/m`, 390×844 mobile view):**
+1. **Account Creation & Onboarding (`/register`, `/onboarding`, `/account`):**
+   - In local/controlled testing (`PUBLIC_REGISTRATION_ENABLED=true`), new users can register at `/register`, submit a Mechanic Workshop or Dealer Partnership application at `/onboarding`, and manage profile/password/sessions at `/account`.
+   - In production without an external email provider, public registration is gated (`503`) and pre-provisioned synthetic stakeholder accounts remain active at `/login`.
+
+2. **Mechanic Mobile Journey (`mech_pune_ns` at `/m`, 390×844 mobile view):**
    - Switch languages live (`EN` / `हिन्दी` / `मराठी`) using the header language selector.
    - Open **Growth Passport** (`/m/passport`) to view permanent `Influence ID` (`UDN-MH-PNQ-0001`), recognition tier, and **Printable Identity Card** (`/identity/:token`).
    - Open **Functional Support Catalog** (`/m/tools`) to inspect needs-based tool recommendations (decoupled from sales quotas).

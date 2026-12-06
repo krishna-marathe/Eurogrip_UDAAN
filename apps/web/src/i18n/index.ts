@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { phase10Translations } from './phase10Resources';
 
 const STORAGE_KEY = 'udaan_lang';
 const savedLang =
@@ -17,6 +18,7 @@ const resources = {
       username: 'Username',
       password: 'Password',
       nav: {
+        ...phase10Translations.en.nav,
         home: 'Home',
         passport: 'Passport',
         tools: 'Equipment',
@@ -42,8 +44,13 @@ const resources = {
         title: 'Mechanic Growth & Advocacy Ecosystem',
         subtitle:
           'A business-development partnership built on Growth Passports, Needs-to-Value tool support, and dealer-led advocacy—without sales quotas.',
-        ctaLogin: 'Open Demo Portal',
+        ctaLogin: 'Get Started',
+        tagline: 'Mechanic ki tarakki, Eurogrip par bharosa.',
       },
+      footerDisclosure: phase10Translations.en.footerDisclosure,
+      auth: phase10Translations.en.auth,
+      onboarding: phase10Translations.en.onboarding,
+      account: phase10Translations.en.account,
       passport: {
         title: 'Growth Passport',
         influenceId: 'Permanent Influence ID',
@@ -102,6 +109,7 @@ const resources = {
       username: 'उपयोगकर्ता नाम',
       password: 'पासवर्ड',
       nav: {
+        ...phase10Translations.hi.nav,
         home: 'होम',
         passport: 'पासपोर्ट',
         tools: 'उपकरण',
@@ -127,8 +135,13 @@ const resources = {
         title: 'मैकेनिक विकास और सहभागिता तंत्र',
         subtitle:
           'ग्रोथ पासपोर्ट, आवश्यकता-आधारित उपकरण सहायता और डीलर नेटवर्क पर आधारित साझेदारी।',
-        ctaLogin: 'डेमो पोर्टल खोलें',
+        ctaLogin: 'शुरू करें',
+        tagline: 'मैकेनिक की तरक्की, युरोग्रिप पर भरोसा।',
       },
+      footerDisclosure: phase10Translations.hi.footerDisclosure,
+      auth: phase10Translations.hi.auth,
+      onboarding: phase10Translations.hi.onboarding,
+      account: phase10Translations.hi.account,
       passport: {
         title: 'ग्रोथ पासपोर्ट',
         influenceId: 'स्थायी इन्फ्लुएंस आईडी',
@@ -187,6 +200,7 @@ const resources = {
       username: 'वापरकर्ता नाव',
       password: 'पासवर्ड',
       nav: {
+        ...phase10Translations.mr.nav,
         home: 'होम',
         passport: 'पासपोर्ट',
         tools: 'साधने',
@@ -212,8 +226,13 @@ const resources = {
         title: 'मेकॅनिक वाढ आणि सहकार्य प्रणाली',
         subtitle:
           'ग्रोथ पासपोर्ट, गरजेनुसार साधने आणि डीलर नेटवर्कवर आधारित व्यवसाय विकास भागीदारी.',
-        ctaLogin: 'डेमो पोर्टल उघडा',
+        ctaLogin: 'सुरू करा',
+        tagline: 'मेकॅनिकची प्रगती, युरोग्रिपवर विश्वास.',
       },
+      footerDisclosure: phase10Translations.mr.footerDisclosure,
+      auth: phase10Translations.mr.auth,
+      onboarding: phase10Translations.mr.onboarding,
+      account: phase10Translations.mr.account,
       passport: {
         title: 'ग्रोथ पासपोर्ट',
         influenceId: 'कायमस्वरूपी इन्फ्लुएन्स आयडी',

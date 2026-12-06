@@ -1,16 +1,22 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class LoginDto {
-  @ApiProperty({ example: 'dealer_pune' })
+  @ApiPropertyOptional({ example: 'dealer_pune' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(64)
-  username!: string;
+  @MaxLength(160)
+  username?: string;
 
-  @ApiProperty({ example: 'UdaanDemo!2026' })
+  @ApiPropertyOptional({ example: 'mechanic@example.com' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  email?: string;
+
+  @ApiProperty({ example: 'StrongPassphrase!2026' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(128)
+  @MaxLength(512)
   password!: string;
 }

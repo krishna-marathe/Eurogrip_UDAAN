@@ -1,4 +1,5 @@
 import { AuthService } from './auth.service';
+import { EmailDeliveryService } from './email-delivery.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AuthService production safety guard', () => {
@@ -8,7 +9,10 @@ describe('AuthService production safety guard', () => {
     process.env.NODE_ENV = 'production';
     process.env.DEMO_AUTH_ENABLED = 'true';
 
-    const service = new AuthService({} as PrismaService);
+    const service = new AuthService(
+      {} as PrismaService,
+      new EmailDeliveryService(),
+    );
     expect(() => service.onModuleInit()).toThrow(/forbidden/i);
 
     process.env.NODE_ENV = prevEnv;

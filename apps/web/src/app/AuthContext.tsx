@@ -8,6 +8,10 @@ export interface AuthUser {
   id: string;
   username: string;
   displayName: string;
+  email?: string | null;
+  emailVerifiedAt?: string | null;
+  isDemoSeed?: boolean;
+  isTestAccount?: boolean;
   language: string;
   roleAssignments: Array<{
     role: Role;
