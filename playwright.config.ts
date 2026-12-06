@@ -22,6 +22,7 @@ export default defineConfig({
       env: {
         ...process.env,
         DATABASE_URL: BROWSER_TEST_DB_URL,
+        DIRECT_URL: BROWSER_TEST_DB_URL,
         API_PORT: '4100',
         CORS_ORIGIN: 'http://localhost:5174',
         PUBLIC_BASE_URL: 'http://localhost:5174',

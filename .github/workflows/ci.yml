@@ -38,19 +38,23 @@ jobs:
       - run: npm run test
         env:
           DATABASE_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
+          DIRECT_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
           DEMO_AUTH_ENABLED: "true"
           JWT_SECRET: ci_test_secret_at_least_32_characters_long
           NODE_ENV: test
       - run: npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
         env:
           DATABASE_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
+          DIRECT_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
       - run: npm run db:reset:demo
         env:
           DATABASE_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
+          DIRECT_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
           NODE_ENV: test
       - run: npm run test:e2e --workspace=@udaan/api
         env:
           DATABASE_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
+          DIRECT_URL: postgresql://udaan:udaan_dev_password_change_me@localhost:55432/udaan_test?schema=public
           DEMO_AUTH_ENABLED: "true"
           JWT_SECRET: ci_test_secret_at_least_32_characters_long
           NODE_ENV: test

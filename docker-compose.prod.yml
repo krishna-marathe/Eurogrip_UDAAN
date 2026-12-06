@@ -26,6 +26,7 @@ services:
       NODE_ENV: production
       API_PORT: 4000
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      DIRECT_URL: ${DIRECT_URL:-${DATABASE_URL}}
       JWT_SECRET: ${JWT_SECRET:?set 32+ char JWT_SECRET}
       DEMO_AUTH_ENABLED: "false"
       CORS_ORIGIN: ${CORS_ORIGIN:?set explicit origin}

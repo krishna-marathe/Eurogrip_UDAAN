@@ -12,6 +12,7 @@ export default async function globalSetup() {
     env: {
       ...process.env,
       DATABASE_URL: BROWSER_TEST_DB_URL,
+      DIRECT_URL: BROWSER_TEST_DB_URL,
     },
   });
   execSync('npm run db:reset:demo --workspace=@udaan/api', {
@@ -19,6 +20,7 @@ export default async function globalSetup() {
     env: {
       ...process.env,
       DATABASE_URL: BROWSER_TEST_DB_URL,
+      DIRECT_URL: BROWSER_TEST_DB_URL,
       NODE_ENV: 'test',
     },
   });

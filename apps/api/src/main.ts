@@ -1,17 +1,25 @@
 import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
-import express from 'express';
+import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+async function createConfiguredApp(): Promise<{
+  expressApp: Express;
+  listenPort: number;
+}> {
+  const expressApp = express();
+  const app = await NestFactory.create(
+    AppModule,
+    new ExpressAdapter(expressApp),
+  );
 
-  // Trust first reverse proxy hop for secure cookies & client IP rate-limiting
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  // Assumes 1 trusted reverse proxy hop (Vercel edge / Nginx); adjust if multi-hop
+  expressApp.set('trust proxy', 1);
   app.enableShutdownHooks();
 
   app.setGlobalPrefix('api/v1');
@@ -25,7 +33,9 @@ async function bootstrap() {
     .map((o) => o.trim())
     .filter(Boolean);
   if (origins.includes('*')) {
-    throw new Error('SECURITY: Wildcard CORS_ORIGIN=* is prohibited with credentialed cookies');
+    throw new Error(
+      'SECURITY: Wildcard CORS_ORIGIN=* is prohibited with credentialed cookies',
+    );
   }
   app.enableCors({
     origin: origins,
@@ -40,7 +50,6 @@ async function bootstrap() {
     }),
   );
 
-  // Do not expose Swagger publicly in production unless explicitly enabled
   if (
     process.env.NODE_ENV !== 'production' ||
     process.env.ENABLE_SWAGGER === 'true'
@@ -56,8 +65,28 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  const port = Number(process.env.API_PORT || 4000);
-  await app.listen(port);
+  await app.init();
+  const listenPort = Number(process.env.API_PORT || process.env.PORT || 4000);
+  return { expressApp, listenPort };
 }
 
-bootstrap();
+let cachedExpressApp: Express | null = null;
+
+export default async function handler(req: Request, res: Response) {
+  if (!cachedExpressApp) {
+    const { expressApp } = await createConfiguredApp();
+    cachedExpressApp = expressApp;
+  }
+  return cachedExpressApp(req, res);
+}
+
+if (process.env.VERCEL !== '1') {
+  createConfiguredApp()
+    .then(({ expressApp, listenPort }) => {
+      expressApp.listen(listenPort);
+    })
+    .catch((err) => {
+      console.error('Failed to start Eurogrip Udaan API:', err);
+      process.exit(1);
+    });
+}

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "nest start --watch",
-    "build": "nest build",
+    "build": "npm run build --workspace=@udaan/shared --prefix ../.. && npx prisma generate && nest build",
     "start": "node dist/src/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "tsc -p tsconfig.json --noEmit",
@@ -13,6 +13,7 @@
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:hosted": "tsx prisma/seed-hosted-demo.ts",
     "db:reset:demo": "tsx prisma/seed.ts --reset"
   },
   "dependencies": {

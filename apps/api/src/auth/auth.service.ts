@@ -34,8 +34,6 @@ export class AuthService implements OnModuleInit {
   }
 
   async login(dto: LoginDto) {
-    this.assertDemoAuthEnabled();
-
     const user = await this.prisma.user.findUnique({
       where: { username: dto.username.trim().toLowerCase() },
       include: {
