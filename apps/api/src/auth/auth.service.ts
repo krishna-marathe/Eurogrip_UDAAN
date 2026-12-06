@@ -64,6 +64,17 @@ export class AuthService implements OnModuleInit {
     }
   }
 
+  private assertPasswordRecoveryAllowed(): void {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      !this.emailDelivery.isConfigured()
+    ) {
+      throw new ServiceUnavailableException(
+        'Password recovery requires an authorized email delivery provider in production.',
+      );
+    }
+  }
+
   getAuthStatus() {
     const emailDeliveryConfigured = this.emailDelivery.isConfigured();
     const publicRegistrationEnabled =
@@ -394,7 +405,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async forgotPassword(email: string) {
-    this.assertPublicRegistrationAllowed();
+    this.assertPasswordRecoveryAllowed();
     const emailNormalized = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { emailNormalized },
@@ -446,7 +457,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async resetPassword(dto: ResetPasswordDto) {
-    this.assertPublicRegistrationAllowed();
+    this.assertPasswordRecoveryAllowed();
     if (dto.newPassword !== dto.confirmPassword) {
       throw new BadRequestException('New password and confirmation do not match.');
     }

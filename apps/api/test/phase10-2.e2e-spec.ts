@@ -132,5 +132,35 @@ describe('Phase 10.2 Invitations, Auth Status & PostgreSQL Distributed Rate Limi
       .post('/api/v1/auth/forgot-password')
       .send({ email: 'ratelimit.check@example.com' })
       .expect(429);
+
+    // Password recovery remains available when PUBLIC_REGISTRATION_ENABLED=false
+    await prisma.rateLimitBucket.deleteMany();
+    const prevRegFlag = process.env.PUBLIC_REGISTRATION_ENABLED;
+    process.env.PUBLIC_REGISTRATION_ENABLED = 'false';
+    try {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/forgot-password')
+        .send({ email: inviteEmail })
+        .expect(200);
+      const recoveryTok = emailDelivery.consumeTestToken(inviteEmail);
+      expect(recoveryTok?.type).toBe('reset');
+      const rotatedOwnPass = 'MyUpdatedFieldRepPass!2026';
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/reset-password')
+        .send({
+          token: recoveryTok!.token,
+          newPassword: rotatedOwnPass,
+          confirmPassword: rotatedOwnPass,
+        })
+        .expect(200);
+      // Old session was revoked by reset-password
+      await inviteAgent.get('/api/v1/users/me').expect(401);
+    } finally {
+      if (prevRegFlag === undefined) {
+        delete process.env.PUBLIC_REGISTRATION_ENABLED;
+      } else {
+        process.env.PUBLIC_REGISTRATION_ENABLED = prevRegFlag;
+      }
+    }
   });
 });
