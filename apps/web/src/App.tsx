@@ -19,6 +19,7 @@ import { RegisterPage } from './features/auth/RegisterPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
+import { AcceptInvitationPage } from './features/auth/AcceptInvitationPage';
 import { AccountSettingsPage } from './features/auth/AccountSettingsPage';
 import { OnboardingHubPage } from './features/onboarding/OnboardingHubPage';
 import { OnboardingApprovalQueuePage } from './features/onboarding/OnboardingApprovalQueuePage';
@@ -152,6 +153,7 @@ export function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/invite/accept" element={<AcceptInvitationPage />} />
             <Route
               path="/onboarding"
               element={

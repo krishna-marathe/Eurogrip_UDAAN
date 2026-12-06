@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../app/AuthContext';
 import { apiFetch, ApiError } from '../../lib/api';
@@ -15,6 +16,17 @@ export function RegisterPage() {
   const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const authStatusQuery = useQuery({
+    queryKey: ['auth', 'status'],
+    queryFn: () =>
+      apiFetch<{
+        publicRegistrationEnabled: boolean;
+        emailDeliveryConfigured: boolean;
+      }>('/auth/status'),
+  });
+  const registrationRestricted =
+    authStatusQuery.data?.publicRegistrationEnabled === false;
 
   const schema = z
     .object({
@@ -82,6 +94,11 @@ export function RegisterPage() {
             {t('auth.registerSubtitle')}
           </p>
 
+          {registrationRestricted && (
+            <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              {t('auth.registrationRestricted')}
+            </div>
+          )}
           {submitError && (
             <div className="mt-4">
               <ErrorState message={submitError} />
@@ -213,7 +230,7 @@ export function RegisterPage() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || registrationRestricted}
               className="w-full min-h-[44px] rounded-md bg-brand-orange text-white text-sm font-semibold hover:bg-brand-orangeDark disabled:opacity-60"
             >
               {isSubmitting

@@ -33,6 +33,7 @@ describe('Phase 10 Registration, Auth Recovery & Role Onboarding (e2e)', () => {
   });
 
   afterAll(async () => {
+    await prisma.rateLimitBucket.deleteMany();
     await app.close();
   });
 

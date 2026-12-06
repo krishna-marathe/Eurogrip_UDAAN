@@ -139,3 +139,27 @@ export class CloseAccountDto {
   @MaxLength(512)
   password!: string;
 }
+
+export class AcceptInvitationDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(256)
+  token!: string;
+
+  @ApiProperty({ minLength: 10, maxLength: 512 })
+  @IsString()
+  @MinLength(10)
+  @MaxLength(512)
+  password!: string;
+
+  @ApiProperty({ minLength: 10, maxLength: 512 })
+  @IsString()
+  @MinLength(10)
+  @MaxLength(512)
+  confirmPassword!: string;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  termsAccepted!: boolean;
+}

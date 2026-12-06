@@ -28,6 +28,7 @@ enum ScopeType {
 enum AuthTokenType {
   EMAIL_VERIFICATION
   PASSWORD_RESET
+  ACCOUNT_INVITATION
 }
 
 enum OnboardingTrack {
@@ -1753,4 +1754,26 @@ model OnboardingApplication {
 
   @@index([userId, status])
   @@index([regionId, status])
+}
+
+model AccountInvitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  invitedById String    @db.Uuid
+  role        Role
+  scopeType   ScopeType
+  scopeId     String    @db.Uuid
+  acceptedAt  DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, acceptedAt])
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int      @default(1)
+  windowStart DateTime @db.Timestamptz(6)
+  expiresAt   DateTime @db.Timestamptz(6)
+
+  @@index([expiresAt])
 }

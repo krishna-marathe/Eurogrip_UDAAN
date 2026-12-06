@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  AuthTokenType,
   LocationTier,
   OnboardingApplicationStatus,
   OnboardingTrack,
@@ -13,10 +14,14 @@ import {
   ScopeType,
   VerificationStatus,
 } from '@prisma/client';
+import * as crypto from 'crypto';
+import { EmailDeliveryService } from '../auth/email-delivery.service';
+import { hashPassword } from '../auth/password.util';
 import { AuthenticatedActor } from '../common/decorators/current-user.decorator';
 import { ScopeService } from '../common/guards/scope.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  CreateInvitationDto,
   ProvisionStaffRoleDto,
   ReviewOnboardingDto,
   SubmitDealerOnboardingDto,
@@ -36,6 +41,7 @@ export class OnboardingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scopeService: ScopeService,
+    private readonly emailDelivery: EmailDeliveryService,
   ) {}
 
   async listRegionsAndClusters() {
@@ -592,5 +598,148 @@ export class OnboardingService {
     });
 
     return { roleAssignment: assignment };
+  }
+
+  async createInvitation(
+    actor: AuthenticatedActor,
+    dto: CreateInvitationDto,
+  ) {
+    const isNational = this.scopeService.hasNationalScope(actor);
+    const actorRegionIds = this.scopeService.getScopedIds(
+      actor,
+      ScopeType.REGION,
+      [Role.REGIONAL_ADMIN],
+    );
+
+    if (dto.role === Role.REGIONAL_ADMIN && !isNational) {
+      throw new ForbiddenException(
+        'Only National Admin can invite Regional Administrators.',
+      );
+    }
+    if (!isNational && actorRegionIds.length === 0) {
+      throw new ForbiddenException(
+        'Only National or Regional Admins can send invitations.',
+      );
+    }
+
+    let scopeType: ScopeType;
+    let territoryRegionId: string;
+    if (dto.role === Role.FIELD_REP) {
+      const cluster = await this.prisma.cluster.findUnique({
+        where: { id: dto.territoryId },
+      });
+      if (!cluster) throw new BadRequestException('Cluster not found.');
+      scopeType = ScopeType.CLUSTER;
+      territoryRegionId = cluster.regionId;
+    } else if (dto.role === Role.DEALER) {
+      const hub = await this.prisma.dealerHub.findUnique({
+        where: { id: dto.territoryId },
+      });
+      if (!hub) throw new BadRequestException('Dealer hub not found.');
+      scopeType = ScopeType.DEALER_HUB;
+      territoryRegionId = hub.regionId;
+    } else if (dto.role === Role.MECHANIC) {
+      const ws = await this.prisma.workshop.findUnique({
+        where: { id: dto.territoryId },
+      });
+      if (!ws) throw new BadRequestException('Workshop not found.');
+      scopeType = ScopeType.WORKSHOP;
+      territoryRegionId = ws.regionId;
+    } else {
+      const region = await this.prisma.region.findUnique({
+        where: { id: dto.territoryId },
+      });
+      if (!region) throw new BadRequestException('Region not found.');
+      scopeType = ScopeType.REGION;
+      territoryRegionId = region.id;
+    }
+
+    if (!isNational && !actorRegionIds.includes(territoryRegionId)) {
+      throw new ForbiddenException(
+        'Cannot invite users outside your assigned region.',
+      );
+    }
+
+    const emailNormalized = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.user.findUnique({
+      where: { emailNormalized },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException('An account with this email already exists.');
+    }
+
+    const placeholderHash = await hashPassword(
+      crypto.randomBytes(32).toString('hex'),
+    );
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(rawToken)
+      .digest('hex');
+    const internalUsername = `inv_${crypto.randomBytes(6).toString('hex')}`;
+    const lang = dto.language ?? 'en';
+
+    const invitation = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          username: internalUsername,
+          displayName: dto.displayName.trim(),
+          emailNormalized,
+          passwordHash: placeholderHash,
+          language: lang,
+          isActive: false,
+          isDemoSeed: false,
+          isTestAccount:
+            process.env.NODE_ENV !== 'production' ||
+            process.env.HOSTED_TEST_REGISTRATION === 'true',
+        },
+      });
+
+      await tx.notificationPreference.create({ data: { userId: user.id } });
+
+      const inv = await tx.accountInvitation.create({
+        data: {
+          userId: user.id,
+          invitedById: actor.id,
+          role: dto.role,
+          scopeType,
+          scopeId: dto.territoryId,
+        },
+      });
+
+      await tx.authToken.create({
+        data: {
+          userId: user.id,
+          type: AuthTokenType.ACCOUNT_INVITATION,
+          tokenHash,
+          expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: 'ADMIN_INVITATION_CREATED',
+          entityType: 'AccountInvitation',
+          entityId: inv.id,
+          metadata: { role: dto.role, scopeType, scopeId: dto.territoryId },
+        },
+      });
+
+      return inv;
+    });
+
+    const delivery = await this.emailDelivery.sendInvitationEmail(
+      emailNormalized,
+      rawToken,
+      lang,
+    );
+
+    return {
+      invitation,
+      emailDeliveryConfigured: delivery.configured,
+      emailDelivered: delivery.delivered,
+    };
   }
 }

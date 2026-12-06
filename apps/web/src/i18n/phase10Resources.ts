@@ -38,6 +38,13 @@ export const phase10Translations = {
         'Account created. Please complete email verification (when enabled) and submit your onboarding application.',
       emailDeliveryUnavailable:
         'Automated email delivery is not configured in this environment. Public registration is restricted to controlled testing.',
+      registrationRestricted:
+        'Public account registration is currently restricted in this environment until transactional email verification is enabled. Please use an administrator invitation or sign in with an authorized account.',
+      acceptInviteTitle: 'Accept Stakeholder Invitation',
+      acceptInviteSubtitle:
+        'Enter your single-use invitation token and choose your own personal password to activate your account.',
+      inviteToken: 'Invitation Token',
+      activateBtn: 'Activate Account',
       verifyEmailTitle: 'Verify Your Email',
       verifyEmailSubtitle:
         'Enter the single-use verification token sent to your email address.',
@@ -156,6 +163,13 @@ export const phase10Translations = {
         'खाता बन गया है। कृपया ईमेल सत्यापन पूरा करें और अपना ऑनबोर्डिंग आवेदन जमा करें।',
       emailDeliveryUnavailable:
         'इस वातावरण में स्वचालित ईमेल सेवा कॉन्फ़िगर नहीं है। सार्वजनिक पंजीकरण नियंत्रित परीक्षण तक सीमित है।',
+      registrationRestricted:
+        'ईमेल सत्यापन सक्रिय होने तक इस वातावरण में सार्वजनिक खाता पंजीकरण वर्तमान में प्रतिबंधित है। कृपया व्यवस्थापक के निमंत्रण का उपयोग करें या अधिकृत खाते से लॉग इन करें।',
+      acceptInviteTitle: 'हितधारक निमंत्रण स्वीकार करें',
+      acceptInviteSubtitle:
+        'अपना खाता सक्रिय करने के लिए एकल-उपयोग निमंत्रण टोकन दर्ज करें और अपना व्यक्तिगत पासवर्ड चुनें।',
+      inviteToken: 'निमंत्रण टोकन',
+      activateBtn: 'खाता सक्रिय करें',
       verifyEmailTitle: 'अपना ईमेल सत्यापित करें',
       verifyEmailSubtitle:
         'अपने ईमेल पर भेजा गया एकल-उपयोग सत्यापन टोकन दर्ज करें।',
@@ -274,6 +288,13 @@ export const phase10Translations = {
         'खाते तयार झाले. कृपया ईमेल पडताळणी पूर्ण करा आणि ऑनबोर्डिंग अर्ज सादर करा.',
       emailDeliveryUnavailable:
         'या वातावरणात स्वयंचलित ईमेल सेवा उपलब्ध नाही. सार्वजनिक नोंदणी नियंत्रित चाचणीपुरती मर्यादित आहे.',
+      registrationRestricted:
+        'ईमेल पडताळणी सुरू होईपर्यंत या वातावरणात सार्वजनिक खाते नोंदणी सध्या प्रतिबंधित आहे. कृपया प्रशासकाच्या निमंत्रणाचा वापर करा किंवा प्राधिकृत खात्याने लॉग इन करा.',
+      acceptInviteTitle: 'भागधारक निमंत्रण स्वीकारा',
+      acceptInviteSubtitle:
+        'तुमचे खाते सक्रिय करण्यासाठी एकल-वापर निमंत्रण टोकन प्रविष्ट करा आणि तुमचा वैयक्तिक पासवर्ड निवडा.',
+      inviteToken: 'निमंत्रण टोकन',
+      activateBtn: 'खाते सक्रिय करा',
       verifyEmailTitle: 'तुमचा ईमेल पडताळा',
       verifyEmailSubtitle:
         'तुमच्या ईमेलवर पाठवलेला एकल-वापर पडताळणी टोकन प्रविष्ट करा.',

@@ -14,6 +14,7 @@ import * as crypto from 'crypto';
 import * as jwt from 'jsonwebtoken';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  AcceptInvitationDto,
   ChangePasswordDto,
   CloseAccountDto,
   RegisterDto,
@@ -54,13 +55,23 @@ export class AuthService implements OnModuleInit {
   private assertPublicRegistrationAllowed(): void {
     if (
       process.env.NODE_ENV === 'production' &&
-      !this.emailDelivery.isConfigured() &&
-      process.env.PUBLIC_REGISTRATION_ENABLED !== 'true'
+      (!this.emailDelivery.isConfigured() ||
+        process.env.PUBLIC_REGISTRATION_ENABLED !== 'true')
     ) {
       throw new ServiceUnavailableException(
-        'Public registration and email recovery require an authorized email delivery provider in production.',
+        'Public account registration is currently restricted in this environment.',
       );
     }
+  }
+
+  getAuthStatus() {
+    const emailDeliveryConfigured = this.emailDelivery.isConfigured();
+    const publicRegistrationEnabled =
+      process.env.NODE_ENV === 'production'
+        ? emailDeliveryConfigured &&
+          process.env.PUBLIC_REGISTRATION_ENABLED === 'true'
+        : process.env.PUBLIC_REGISTRATION_ENABLED !== 'false';
+    return { publicRegistrationEnabled, emailDeliveryConfigured };
   }
 
   private getJwtSecret(): string {
@@ -262,6 +273,7 @@ export class AuthService implements OnModuleInit {
     const delivery = await this.emailDelivery.sendVerificationEmail(
       emailNormalized,
       rawVerifyToken,
+      user.language,
     );
 
     const { token, expiresAt } = await this.issueSession(user.id);
@@ -339,7 +351,13 @@ export class AuthService implements OnModuleInit {
     const emailNormalized = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { emailNormalized },
-      select: { id: true, isActive: true, closedAt: true, emailVerifiedAt: true },
+      select: {
+        id: true,
+        language: true,
+        isActive: true,
+        closedAt: true,
+        emailVerifiedAt: true,
+      },
     });
 
     if (!user || !user.isActive || user.closedAt || user.emailVerifiedAt) {
@@ -369,6 +387,7 @@ export class AuthService implements OnModuleInit {
     const delivery = await this.emailDelivery.sendVerificationEmail(
       emailNormalized,
       rawToken,
+      user.language,
     );
 
     return { ok: true, emailDeliveryConfigured: delivery.configured };
@@ -379,7 +398,7 @@ export class AuthService implements OnModuleInit {
     const emailNormalized = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { emailNormalized },
-      select: { id: true, isActive: true, closedAt: true },
+      select: { id: true, language: true, isActive: true, closedAt: true },
     });
 
     // Anti-enumeration: always return generic success even if user does not exist
@@ -420,6 +439,7 @@ export class AuthService implements OnModuleInit {
     const delivery = await this.emailDelivery.sendPasswordResetEmail(
       emailNormalized,
       rawToken,
+      user.language,
     );
 
     return { ok: true, emailDeliveryConfigured: delivery.configured };
@@ -653,6 +673,131 @@ export class AuthService implements OnModuleInit {
       throw new NotFoundException('Active session not found');
     }
     return { revoked: true };
+  }
+
+  async acceptInvitation(dto: AcceptInvitationDto) {
+    if (!dto.termsAccepted) {
+      throw new BadRequestException(
+        'You must acknowledge the terms and privacy notice.',
+      );
+    }
+    if (dto.password !== dto.confirmPassword) {
+      throw new BadRequestException('Password and confirmation do not match.');
+    }
+
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(dto.token.trim())
+      .digest('hex');
+
+    const record = await this.prisma.authToken.findUnique({
+      where: { tokenHash },
+      include: { user: { select: { id: true, closedAt: true } } },
+    });
+
+    if (
+      !record ||
+      record.type !== AuthTokenType.ACCOUNT_INVITATION ||
+      record.usedAt !== null ||
+      record.expiresAt < new Date() ||
+      record.user.closedAt
+    ) {
+      throw new BadRequestException('Invalid or expired invitation token.');
+    }
+
+    const invitation = await this.prisma.accountInvitation.findFirst({
+      where: { userId: record.userId, acceptedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!invitation) {
+      throw new BadRequestException('No pending invitation found.');
+    }
+
+    const passwordHash = await hashPassword(dto.password);
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.authToken.updateMany({
+        where: { id: record.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (consumed.count !== 1) {
+        throw new BadRequestException('Invitation token has already been used.');
+      }
+
+      const updatedUser = await tx.user.update({
+        where: { id: record.userId },
+        data: {
+          passwordHash,
+          isActive: true,
+          emailVerifiedAt: new Date(),
+          termsAcceptedAt: new Date(),
+        },
+        include: {
+          roleAssignments: {
+            select: { role: true, scopeType: true, scopeId: true },
+          },
+        },
+      });
+
+      await tx.roleAssignment.upsert({
+        where: {
+          userId_role_scopeType_scopeId: {
+            userId: record.userId,
+            role: invitation.role,
+            scopeType: invitation.scopeType,
+            scopeId: invitation.scopeId,
+          },
+        },
+        update: {},
+        create: {
+          userId: record.userId,
+          role: invitation.role,
+          scopeType: invitation.scopeType,
+          scopeId: invitation.scopeId,
+        },
+      });
+
+      await tx.accountInvitation.update({
+        where: { id: invitation.id },
+        data: { acceptedAt: new Date() },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: record.userId,
+          action: 'AUTH_INVITATION_ACCEPTED',
+          entityType: 'AccountInvitation',
+          entityId: invitation.id,
+          metadata: { role: invitation.role, scopeType: invitation.scopeType },
+        },
+      });
+
+      return tx.user.findUniqueOrThrow({
+        where: { id: updatedUser.id },
+        include: {
+          roleAssignments: {
+            select: { role: true, scopeType: true, scopeId: true },
+          },
+        },
+      });
+    });
+
+    const { token, expiresAt } = await this.issueSession(user.id);
+    return {
+      token,
+      expiresAt,
+      user: {
+        id: user.id,
+        username: user.username,
+        displayName: user.displayName,
+        email: user.emailNormalized,
+        emailVerifiedAt: user.emailVerifiedAt,
+        isDemoSeed: user.isDemoSeed,
+        isTestAccount: user.isTestAccount,
+        language: user.language,
+        roleAssignments: user.roleAssignments,
+      },
+    };
   }
 
   async closeAccount(userId: string, dto: CloseAccountDto) {

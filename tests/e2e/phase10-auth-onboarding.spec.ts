@@ -96,5 +96,9 @@ test('Phase 10 Registration, Onboarding, Approval, Localization & Branding', asy
   await expect(mechPage.locator('text=Phase 10 E2E Garage')).toBeVisible();
   await mechPage.click('a[href="/m/passport"]');
   await expect(mechPage.locator('text=Growth Passport').first()).toBeVisible();
+  await mechPage.goto('/invite/accept');
+  await expect(
+    mechPage.locator('h1:has-text("Accept Stakeholder Invitation")'),
+  ).toBeVisible();
   await mechCtx.close();
 });

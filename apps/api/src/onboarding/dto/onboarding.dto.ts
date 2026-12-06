@@ -137,3 +137,43 @@ export class ProvisionStaffRoleDto {
   @IsUUID()
   territoryId!: string;
 }
+
+export class CreateInvitationDto {
+  @ApiProperty({ example: 'participant@example.com' })
+  @IsEmail()
+  @MaxLength(160)
+  email!: string;
+
+  @ApiProperty({ example: 'Ananya Joshi' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  displayName!: string;
+
+  @ApiProperty({
+    enum: [
+      Role.MECHANIC,
+      Role.DEALER,
+      Role.FIELD_REP,
+      Role.DISTRIBUTOR,
+      Role.REGIONAL_ADMIN,
+    ],
+  })
+  @IsIn([
+    Role.MECHANIC,
+    Role.DEALER,
+    Role.FIELD_REP,
+    Role.DISTRIBUTOR,
+    Role.REGIONAL_ADMIN,
+  ])
+  role!: 'MECHANIC' | 'DEALER' | 'FIELD_REP' | 'DISTRIBUTOR' | 'REGIONAL_ADMIN';
+
+  @ApiProperty()
+  @IsUUID()
+  territoryId!: string;
+
+  @ApiPropertyOptional({ enum: ['en', 'hi', 'mr'], default: 'en' })
+  @IsOptional()
+  @IsIn(['en', 'hi', 'mr'])
+  language?: 'en' | 'hi' | 'mr';
+}

@@ -17,6 +17,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import {
+  CreateInvitationDto,
   ProvisionStaffRoleDto,
   ReviewOnboardingDto,
   SubmitDealerOnboardingDto,
@@ -91,5 +92,16 @@ export class OnboardingController {
     @Body() dto: ProvisionStaffRoleDto,
   ) {
     return this.onboardingService.provisionStaffRole(user, dto);
+  }
+
+  @Post('admin/invitations')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(Role.NATIONAL_ADMIN, Role.REGIONAL_ADMIN)
+  @ApiOperation({ summary: 'Invite a participant to activate an individual account' })
+  createInvitation(
+    @CurrentUser() user: AuthenticatedActor,
+    @Body() dto: CreateInvitationDto,
+  ) {
+    return this.onboardingService.createInvitation(user, dto);
   }
 }

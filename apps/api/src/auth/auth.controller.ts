@@ -4,7 +4,6 @@ import {
   Delete,
   Get,
   HttpCode,
-  HttpException,
   HttpStatus,
   Param,
   Patch,
@@ -22,6 +21,7 @@ import {
 import { AuthGuard } from '../common/guards/auth.guard';
 import { AuthService } from './auth.service';
 import {
+  AcceptInvitationDto,
   ChangePasswordDto,
   CloseAccountDto,
   EmailOnlyDto,
@@ -31,30 +31,15 @@ import {
   VerifyEmailDto,
 } from './dto/auth.dto';
 import { LoginDto } from './dto/login.dto';
+import { RateLimitService } from './rate-limit.service';
 
 @ApiTags('auth')
 @Controller()
 export class AuthController {
-  private readonly rateHits = new Map<string, number[]>();
-
-  constructor(private readonly authService: AuthService) {}
-
-  private checkIpRateLimit(bucket: string, ip: string, maxRequests: number) {
-    const key = `${bucket}:${ip}`;
-    const now = Date.now();
-    const windowMs = 60_000;
-    const recent = (this.rateHits.get(key) ?? []).filter(
-      (t) => now - t < windowMs,
-    );
-    if (recent.length >= maxRequests) {
-      throw new HttpException(
-        'Too many requests; please wait a minute.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    recent.push(now);
-    this.rateHits.set(key, recent);
-  }
+  constructor(
+    private readonly authService: AuthService,
+    private readonly rateLimit: RateLimitService,
+  ) {}
 
   private setSessionCookie(res: Response, token: string, expiresAt: Date) {
     const cookieName = process.env.COOKIE_NAME || 'udaan_session';
@@ -67,6 +52,12 @@ export class AuthController {
     });
   }
 
+  @Get('auth/status')
+  @ApiOperation({ summary: 'Get public registration and email delivery status' })
+  status() {
+    return this.authService.getAuthStatus();
+  }
+
   @Post('auth/login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in with email or username and password' })
@@ -75,7 +66,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    this.checkIpRateLimit('login', req.ip || 'unknown', 60);
+    await this.rateLimit.consume('login', req.ip || 'unknown', 60);
     const result = await this.authService.login(dto);
     this.setSessionCookie(res, result.token, result.expiresAt);
     return { user: result.user };
@@ -89,7 +80,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    this.checkIpRateLimit('register', req.ip || 'unknown', 15);
+    await this.rateLimit.consume('register', req.ip || 'unknown', 15);
     const result = await this.authService.register(dto);
     this.setSessionCookie(res, result.token, result.expiresAt);
     return {
@@ -110,7 +101,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request a fresh email verification token' })
   async resendVerification(@Body() dto: EmailOnlyDto, @Req() req: Request) {
-    this.checkIpRateLimit('resend-verify', req.ip || 'unknown', 10);
+    await this.rateLimit.consume('resend-verify', req.ip || 'unknown', 10);
     return this.authService.resendVerification(dto.email);
   }
 
@@ -118,7 +109,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request a password reset token (anti-enumeration)' })
   async forgotPassword(@Body() dto: EmailOnlyDto, @Req() req: Request) {
-    this.checkIpRateLimit('forgot', req.ip || 'unknown', 10);
+    await this.rateLimit.consume('forgot', req.ip || 'unknown', 10);
     return this.authService.forgotPassword(dto.email);
   }
 
@@ -126,8 +117,22 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset password using single-use recovery token' })
   async resetPassword(@Body() dto: ResetPasswordDto, @Req() req: Request) {
-    this.checkIpRateLimit('reset', req.ip || 'unknown', 15);
+    await this.rateLimit.consume('reset', req.ip || 'unknown', 15);
     return this.authService.resetPassword(dto);
+  }
+
+  @Post('auth/accept-invitation')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Accept admin invitation and set personal password' })
+  async acceptInvitation(
+    @Body() dto: AcceptInvitationDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.rateLimit.consume('accept-invite', req.ip || 'unknown', 15);
+    const result = await this.authService.acceptInvitation(dto);
+    this.setSessionCookie(res, result.token, result.expiresAt);
+    return { user: result.user };
   }
 
   @Post('auth/change-password')
